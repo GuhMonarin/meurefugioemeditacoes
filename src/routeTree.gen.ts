@@ -10,33 +10,91 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EntrarRouteImport } from './routes/entrar'
+import { Route as EscreverRouteImport } from './routes/escrever'
+import { Route as FavoritosRouteImport } from './routes/favoritos'
+import { Route as MeditacoesRouteImport } from './routes/meditacoes'
+import { Route as SermoesRouteImport } from './routes/sermoes'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EntrarRoute = EntrarRouteImport.update({
+  id: '/entrar',
+  path: '/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EscreverRoute = EscreverRouteImport.update({
+  id: '/escrever',
+  path: '/escrever',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FavoritosRoute = FavoritosRouteImport.update({
+  id: '/favoritos',
+  path: '/favoritos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeditacoesRoute = MeditacoesRouteImport.update({
+  id: '/meditacoes',
+  path: '/meditacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SermoesRoute = SermoesRouteImport.update({
+  id: '/sermoes',
+  path: '/sermoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/entrar': typeof EntrarRoute
+  '/escrever': typeof EscreverRoute
+  '/favoritos': typeof FavoritosRoute
+  '/meditacoes': typeof MeditacoesRoute
+  '/sermoes': typeof SermoesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/entrar': typeof EntrarRoute
+  '/escrever': typeof EscreverRoute
+  '/favoritos': typeof FavoritosRoute
+  '/meditacoes': typeof MeditacoesRoute
+  '/sermoes': typeof SermoesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/entrar': typeof EntrarRoute
+  '/escrever': typeof EscreverRoute
+  '/favoritos': typeof FavoritosRoute
+  '/meditacoes': typeof MeditacoesRoute
+  '/sermoes': typeof SermoesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    '/' | '/entrar' | '/escrever' | '/favoritos' | '/meditacoes' | '/sermoes'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/entrar' | '/escrever' | '/favoritos' | '/meditacoes' | '/sermoes'
+  id:
+    | '__root__'
+    | '/'
+    | '/entrar'
+    | '/escrever'
+    | '/favoritos'
+    | '/meditacoes'
+    | '/sermoes'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EntrarRoute: typeof EntrarRoute
+  EscreverRoute: typeof EscreverRoute
+  FavoritosRoute: typeof FavoritosRoute
+  MeditacoesRoute: typeof MeditacoesRoute
+  SermoesRoute: typeof SermoesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +106,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/entrar': {
+      id: '/entrar'
+      path: '/entrar'
+      fullPath: '/entrar'
+      preLoaderRoute: typeof EntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/escrever': {
+      id: '/escrever'
+      path: '/escrever'
+      fullPath: '/escrever'
+      preLoaderRoute: typeof EscreverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/favoritos': {
+      id: '/favoritos'
+      path: '/favoritos'
+      fullPath: '/favoritos'
+      preLoaderRoute: typeof FavoritosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/meditacoes': {
+      id: '/meditacoes'
+      path: '/meditacoes'
+      fullPath: '/meditacoes'
+      preLoaderRoute: typeof MeditacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sermoes': {
+      id: '/sermoes'
+      path: '/sermoes'
+      fullPath: '/sermoes'
+      preLoaderRoute: typeof SermoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EntrarRoute: EntrarRoute,
+  EscreverRoute: EscreverRoute,
+  FavoritosRoute: FavoritosRoute,
+  MeditacoesRoute: MeditacoesRoute,
+  SermoesRoute: SermoesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

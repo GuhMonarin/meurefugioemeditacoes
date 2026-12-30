@@ -1,23 +1,411 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  BookOpen,
+  Feather,
+  Lock,
+  Mic2,
+  ShieldCheck,
+  Sparkles,
+  Star,
+} from "lucide-react";
+import { toast } from "sonner";
+import heroAsset from "@/assets/refugio-hills.asset.json";
+import { DocumentCard } from "@/components/document-card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getUserDisplayName, useAuth } from "@/hooks/use-auth";
+import { examples, type Document } from "@/lib/documents";
+import {
+  deleteDocument,
+  getDocumentCounts,
+  listDocuments,
+  toggleFavoriteDocument,
+} from "@/lib/documents.functions";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Meu Refúgio — Meditações Bíblicas e Sermões" },
+      {
+        name: "description",
+        content:
+          "Um espaço sereno e privado para meditar na Palavra, registrar reflexões pessoais e preparar sermões com propósito.",
+      },
+    ],
+  }),
+  component: HomePage,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function HomePage() {
+  const { user, loading: authLoading } = useAuth();
+  const queryClient = useQueryClient();
+  const [heroImageError, setHeroImageError] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<Document | null>(null);
+
+  const countsQuery = useQuery({
+    queryKey: ["document-counts"],
+    enabled: Boolean(user),
+    queryFn: () => getDocumentCounts(),
+  });
+
+  const recentQuery = useQuery({
+    queryKey: ["documents", { kind: "all", q: "", favorite: false, page: 1 }],
+    enabled: Boolean(user),
+    queryFn: () =>
+      listDocuments({
+        data: { q: "", favorite: false, page: 1 },
+      }),
+  });
+
+  const favoriteMutation = useMutation({
+    mutationFn: (doc: Document) =>
+      toggleFavoriteDocument({ data: { id: doc.id, favorite: !doc.favorite } }),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["document-counts"] });
+      toast.success(updated.favorite ? "Adicionado aos favoritos." : "Removido dos favoritos.");
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Não foi possível atualizar favorito.");
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => deleteDocument({ data: { id } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ["document-counts"] });
+      toast.success("Texto excluído com sucesso.");
+      setPendingDelete(null);
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Não foi possível excluir este texto.");
+    },
+  });
+
+  const displayName = getUserDisplayName(user);
+  const recentDocs = (recentQuery.data?.rows ?? []).slice(0, 6);
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="page-container space-y-10">
+      {/* Hero Banner */}
+      <section className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-[#324a35] via-[#486b47] to-[#2a3f2d] text-hero-foreground shadow-sm">
+        {!heroImageError && (
+          <img
+            src={heroAsset.url}
+            alt=""
+            aria-hidden="true"
+            onError={() => setHeroImageError(true)}
+            className="hero-image absolute inset-0 h-full w-full object-cover"
+          />
+        )}
+        <div className="hero-shade relative z-10 px-7 py-10 sm:px-11 sm:py-14">
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-xs font-medium tracking-wide text-hero-foreground backdrop-blur-xs">
+            <BookOpen className="h-3.5 w-3.5" />
+            Meu Refúgio
+          </p>
+
+          <h1 className="mt-4 max-w-2xl font-serif text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+            {user
+              ? `Paz seja contigo, ${displayName}.`
+              : "Um espaço sereno para meditar na Palavra e preparar sermões."}
+          </h1>
+
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-hero-foreground/90 sm:text-base">
+            {user
+              ? "Organize suas meditações pessoais, estruture mensagens com clareza e conte com ajuda de IA apenas quando você escolher."
+              : "Registre reflexões bíblicas no seu ritmo, estruture seus sermões com propósito e guarde tudo em uma biblioteca privada só sua."}
+          </p>
+
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Button
+              asChild
+              size="lg"
+              className="gap-2 rounded-xl bg-white text-[#2a3f2d] hover:bg-white/90"
+            >
+              <Link to="/escrever" search={{ kind: "meditation" }}>
+                <Feather className="h-4 w-4" />
+                Nova meditação
+              </Link>
+            </Button>
+
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="gap-2 rounded-xl border-white/35 bg-white/10 text-hero-foreground backdrop-blur-xs hover:bg-white/20 hover:text-hero-foreground"
+            >
+              <Link to="/escrever" search={{ kind: "sermon" }}>
+                <Mic2 className="h-4 w-4" />
+                Novo sermão
+              </Link>
+            </Button>
+
+            {!authLoading && !user && (
+              <Button
+                asChild
+                size="lg"
+                variant="ghost"
+                className="gap-1.5 rounded-xl text-hero-foreground hover:bg-white/15 hover:text-hero-foreground"
+              >
+                <Link to="/entrar">
+                  Entrar na minha conta
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Signed-in Library Overview */}
+      {authLoading ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {[1, 2, 3].map((item) => (
+            <Skeleton key={item} className="h-24 rounded-2xl" />
+          ))}
+        </div>
+      ) : user ? (
+        <>
+          <section
+            aria-label="Resumo da sua biblioteca"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+          >
+            <Link
+              to="/meditacoes"
+              className="group flex items-center justify-between rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/30"
+            >
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">Meditações</p>
+                <p className="mt-1 font-serif text-2xl font-semibold text-foreground">
+                  {countsQuery.isLoading ? "…" : (countsQuery.data?.meditations ?? 0)}
+                </p>
+              </div>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-primary">
+                <BookOpen className="h-5 w-5" />
+              </span>
+            </Link>
+
+            <Link
+              to="/sermoes"
+              className="group flex items-center justify-between rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/30"
+            >
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">Sermões</p>
+                <p className="mt-1 font-serif text-2xl font-semibold text-foreground">
+                  {countsQuery.isLoading ? "…" : (countsQuery.data?.sermons ?? 0)}
+                </p>
+              </div>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-800">
+                <Mic2 className="h-5 w-5" />
+              </span>
+            </Link>
+
+            <Link
+              to="/favoritos"
+              className="group flex items-center justify-between rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/30"
+            >
+              <div>
+                <p className="text-xs font-medium text-muted-foreground">Favoritos</p>
+                <p className="mt-1 font-serif text-2xl font-semibold text-foreground">
+                  {countsQuery.isLoading ? "…" : (countsQuery.data?.favorites ?? 0)}
+                </p>
+              </div>
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-muted text-gold">
+                <Star className="h-5 w-5" />
+              </span>
+            </Link>
+          </section>
+
+          <section aria-labelledby="recent-heading" className="space-y-5">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <h2
+                  id="recent-heading"
+                  className="font-serif text-2xl font-semibold text-foreground"
+                >
+                  Escritos recentes
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Continue de onde parou nas suas meditações e sermões privados.
+                </p>
+              </div>
+              {recentDocs.length > 0 && (
+                <Link
+                  to="/meditacoes"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                >
+                  Ver biblioteca
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
+            </div>
+
+            {recentQuery.isLoading ? (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {[1, 2, 3].map((item) => (
+                  <Skeleton key={item} className="h-52 rounded-2xl" />
+                ))}
+              </div>
+            ) : recentDocs.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
+                <BookOpen className="mx-auto h-9 w-9 text-primary/60" />
+                <h3 className="mt-3 font-serif text-xl font-semibold text-foreground">
+                  Comece seu primeiro texto
+                </h3>
+                <p className="mx-auto mt-1.5 max-w-md text-sm text-muted-foreground">
+                  Sua conta privada está pronta. Escreva uma meditação pessoal da Bíblia ou
+                  estruture um novo sermão no seu ritmo.
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <Button asChild className="gap-2 rounded-xl">
+                    <Link to="/escrever" search={{ kind: "meditation" }}>
+                      <Feather className="h-4 w-4" />
+                      Escrever meditação
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" className="gap-2 rounded-xl">
+                    <Link to="/escrever" search={{ kind: "sermon" }}>
+                      <Mic2 className="h-4 w-4" />
+                      Preparar sermão
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {recentDocs.map((doc) => (
+                  <DocumentCard
+                    key={doc.id}
+                    document={doc}
+                    onToggleFavorite={(item) => favoriteMutation.mutate(item)}
+                    onRequestDelete={(item) => setPendingDelete(item)}
+                    favoritePending={favoriteMutation.isPending}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      ) : (
+        /* Signed-out Public Preview + Pillars */
+        <>
+          <section
+            aria-label="Como o Meu Refúgio funciona"
+            className="grid grid-cols-1 gap-4 md:grid-cols-3"
+          >
+            <div className="rounded-2xl border border-border bg-card p-6">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
+                <BookOpen className="h-5 w-5" />
+              </span>
+              <h2 className="mt-4 font-serif text-lg font-semibold text-foreground">
+                Meditações &amp; Sermões
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Um editor limpo e sem distrações para registrar reflexões diárias da Bíblia e
+                organizar esboços de pregação por referência.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-6">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lavender text-lavender-foreground">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <h2 className="mt-4 font-serif text-lg font-semibold text-foreground">
+                Ajuda de IA opcional
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Peça contexto bíblico, perguntas de reflexão ou esboços quando quiser. Suas palavras
+                nunca são alteradas sem a sua escolha.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-6">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted text-gold">
+                <ShieldCheck className="h-5 w-5" />
+              </span>
+              <h2 className="mt-4 font-serif text-lg font-semibold text-foreground">
+                Espaço individual e privado
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                Qualquer pessoa pode criar sua conta gratuita e manter suas anotações espirituais
+                protegidas e acessíveis apenas para si.
+              </p>
+            </div>
+          </section>
+
+          <section aria-labelledby="examples-heading" className="space-y-5">
+            <div className="flex flex-col gap-4 rounded-2xl border border-border bg-secondary/50 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-card text-primary shadow-xs">
+                  <Lock className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 id="examples-heading" className="text-sm font-semibold text-foreground">
+                    Exemplos públicos de como você pode organizar seus textos
+                  </h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    Estes textos são apenas exemplos ilustrativos e nunca são salvos
+                    automaticamente. Entre para criar sua biblioteca pessoal.
+                  </p>
+                </div>
+              </div>
+              <Button asChild size="sm" className="shrink-0 rounded-xl">
+                <Link to="/entrar">Entrar ou criar conta</Link>
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {examples.map((doc) => (
+                <DocumentCard key={doc.id} document={doc} />
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir este texto?</AlertDialogTitle>
+            <AlertDialogDescription>
+              &ldquo;{pendingDelete?.title}&rdquo; será removido permanentemente da sua conta. Esta
+              ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleteMutation.isPending}
+              onClick={() => {
+                if (pendingDelete) deleteMutation.mutate(pendingDelete.id);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteMutation.isPending ? "Excluindo..." : "Excluir texto"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
