@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+- Keep personal writing in Lovable Cloud with owner-scoped RLS; documents share a kind discriminator because meditations and sermons have the same access rules.
+- Keep AI suggestion generation in authenticated server functions using the Gateway SDK; the editor adds suggestions only after the user chooses to insert them.
+- Use a shared application shell and file-based routes; public preview content must be clearly labelled as examples and never saved on page load.
