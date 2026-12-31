@@ -14,6 +14,92 @@ export type Database = {
   }
   public: {
     Tables: {
+      bible_studies: {
+        Row: {
+          completed_lessons: number
+          created_at: string
+          current_lesson: string
+          id: string
+          next_meeting: string | null
+          notes: string
+          series_name: string
+          status: string
+          student_name: string
+          total_lessons: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_lessons?: number
+          created_at?: string
+          current_lesson?: string
+          id?: string
+          next_meeting?: string | null
+          notes?: string
+          series_name?: string
+          status?: string
+          student_name: string
+          total_lessons?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          completed_lessons?: number
+          created_at?: string
+          current_lesson?: string
+          id?: string
+          next_meeting?: string | null
+          notes?: string
+          series_name?: string
+          status?: string
+          student_name?: string
+          total_lessons?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      board_notes: {
+        Row: {
+          agenda: string
+          created_at: string
+          decisions: string
+          id: string
+          meeting_date: string
+          meeting_type: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agenda?: string
+          created_at?: string
+          decisions?: string
+          id?: string
+          meeting_date?: string
+          meeting_type?: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          agenda?: string
+          created_at?: string
+          decisions?: string
+          id?: string
+          meeting_date?: string
+          meeting_type?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       documents: {
         Row: {
           content: string
@@ -48,6 +134,135 @@ export type Database = {
           title?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      pastoral_visits: {
+        Row: {
+          created_at: string
+          follow_up_date: string | null
+          id: string
+          notes: string
+          person_name: string
+          status: string
+          updated_at: string
+          user_id: string
+          visit_date: string
+          visit_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          follow_up_date?: string | null
+          id?: string
+          notes?: string
+          person_name: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          visit_date?: string
+          visit_type?: string
+        }
+        Update: {
+          created_at?: string
+          follow_up_date?: string | null
+          id?: string
+          notes?: string
+          person_name?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          visit_date?: string
+          visit_type?: string
+        }
+        Relationships: []
+      }
+      prayer_requests: {
+        Row: {
+          answered_at: string | null
+          category: string
+          created_at: string
+          id: string
+          notes: string
+          person_name: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          notes?: string
+          person_name?: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          answered_at?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          notes?: string
+          person_name?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      service_plans: {
+        Row: {
+          created_at: string
+          deacons: string
+          elder_on_duty: string
+          id: string
+          notes: string
+          order_items: string
+          preacher: string
+          service_date: string
+          service_type: string
+          title: string
+          updated_at: string
+          user_id: string
+          worship_team: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deacons?: string
+          elder_on_duty?: string
+          id?: string
+          notes?: string
+          order_items?: string
+          preacher?: string
+          service_date?: string
+          service_type?: string
+          title: string
+          updated_at?: string
+          user_id?: string
+          worship_team?: string
+        }
+        Update: {
+          created_at?: string
+          deacons?: string
+          elder_on_duty?: string
+          id?: string
+          notes?: string
+          order_items?: string
+          preacher?: string
+          service_date?: string
+          service_type?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          worship_team?: string
         }
         Relationships: []
       }

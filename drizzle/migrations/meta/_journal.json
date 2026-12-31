@@ -8,6 +8,13 @@
       "when": 1798655866286,
       "tag": "0000_create_refugio_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798716804574,
+      "tag": "0001_create_private_pastoral_tables",
+      "breakpoints": true
     }
   ]
 }
