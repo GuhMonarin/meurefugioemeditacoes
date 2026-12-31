@@ -246,7 +246,7 @@ function AgendaPage() {
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
             Reúna os eventos da igreja e a escala de pregações do ano em um só lugar — importe
-            direto do PDF da Associação ou da igreja e exporte para o calendário do celular.
+            direto de PDF, foto ou print do WhatsApp e exporte para o calendário do celular.
           </p>
         </div>
 
@@ -260,7 +260,7 @@ function AgendaPage() {
               className="gap-1.5 rounded-xl"
             >
               <FileUp className="h-4 w-4 text-primary" />
-              Importar PDF
+              Importar PDF / Imagem
             </Button>
             <Button
               type="button"
@@ -439,7 +439,7 @@ function AgendaPage() {
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <Button onClick={() => setImportOpen(true)} className="gap-2 rounded-xl">
                   <FileUp className="h-4 w-4" />
-                  Importar de PDF
+                  Importar PDF ou Imagem
                 </Button>
                 <Button variant="outline" onClick={openNewDialog} className="gap-2 rounded-xl">
                   <Plus className="h-4 w-4" />

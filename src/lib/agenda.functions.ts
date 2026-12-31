@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   agendaAiParseInput,
+  agendaImageAiParseInput,
   batchImportEventsInput,
   churchEventInput,
   EVENT_TYPE_VALUES,
@@ -166,4 +167,12 @@ export const organizeAgendaPdfWithAi = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { parseAgendaTextWithAi } = await import("./agenda-ai.server");
     return parseAgendaTextWithAi(data);
+  });
+
+export const organizeAgendaImageWithAi = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(agendaImageAiParseInput)
+  .handler(async ({ data }) => {
+    const { parseAgendaImageWithAi } = await import("./agenda-ai.server");
+    return parseAgendaImageWithAi(data);
   });

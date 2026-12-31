@@ -1,6 +1,15 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, FileUp, Loader2, Sparkles, Trash2, Upload, Wand2 } from "lucide-react";
+import {
+  Check,
+  FileUp,
+  Image as ImageIcon,
+  Loader2,
+  Sparkles,
+  Trash2,
+  Upload,
+  Wand2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,8 +32,12 @@ import {
   type ChurchEventType,
   type ImportedEventDraft,
 } from "@/lib/agenda";
-import { importChurchEvents, organizeAgendaPdfWithAi } from "@/lib/agenda.functions";
-import { extractTextFromPdfFile } from "@/lib/pdf-extract";
+import {
+  importChurchEvents,
+  organizeAgendaImageWithAi,
+  organizeAgendaPdfWithAi,
+} from "@/lib/agenda.functions";
+import { extractTextFromPdfFile, prepareScheduleImageDataUrl } from "@/lib/pdf-extract";
 import { cn } from "@/lib/utils";
 
 interface PdfAgendaImportDialogProps {
@@ -42,9 +55,11 @@ export function PdfAgendaImportDialog({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [targetYear, setTargetYear] = useState(defaultYear);
+  const [sourceKind, setSourceKind] = useState<"none" | "pdf" | "image">("none");
   const [fileName, setFileName] = useState("");
   const [pageCount, setPageCount] = useState(0);
   const [rawText, setRawText] = useState("");
+  const [imageDataUrl, setImageDataUrl] = useState("");
   const [showRawText, setShowRawText] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [aiOrganizing, setAiOrganizing] = useState(false);
@@ -69,54 +84,145 @@ export function PdfAgendaImportDialog({
   });
 
   function handleReset() {
+    setSourceKind("none");
     setFileName("");
     setPageCount(0);
     setRawText("");
+    setImageDataUrl("");
     setShowRawText(false);
     setErrorMessage("");
     setDrafts([]);
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
+  const runImageVisionParse = useCallback(async (dataUrl: string, year: number) => {
     setErrorMessage("");
-    setExtracting(true);
-    setFileName(file.name);
-
+    setAiOrganizing(true);
     try {
-      const result = await extractTextFromPdfFile(file);
-      setRawText(result.text);
-      setPageCount(result.pageCount);
-
-      const localDrafts = parseScheduleTextToEvents(result.text, targetYear);
-      setDrafts(localDrafts);
-
-      if (localDrafts.length > 0) {
-        toast.success(
-          `PDF lido (${result.pageCount} pág.): ${localDrafts.length} itens encontrados para conferência.`,
+      const res = await organizeAgendaImageWithAi({
+        data: { imageDataUrl: dataUrl, defaultYear: year },
+      });
+      if (res.error) {
+        setErrorMessage(res.error);
+      } else if (res.drafts.length === 0) {
+        setErrorMessage(
+          "Não encontramos datas e eventos legíveis nesta imagem. Verifique se o print está nítido.",
         );
       } else {
-        setShowRawText(true);
-        toast.info(
-          "PDF lido, mas o formato da tabela não foi reconhecido automaticamente. Você pode usar 'Organizar com IA' ou ajustar o texto.",
+        setDrafts(res.drafts);
+        toast.success(
+          `Imagem lida! ${res.drafts.length} ${res.drafts.length === 1 ? "item encontrado" : "itens encontrados"} para conferência.`,
         );
       }
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : "Não foi possível ler este arquivo PDF.",
+        err instanceof Error ? err.message : "Não foi possível ler esta imagem agora.",
       );
-      setDrafts([]);
     } finally {
-      setExtracting(false);
+      setAiOrganizing(false);
     }
+  }, []);
+
+  const processSelectedFile = useCallback(
+    async (file: File) => {
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      const isImage =
+        /^image\/(png|jpeg|jpg|webp)$/i.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name);
+
+      if (!isPdf && !isImage) {
+        setErrorMessage("Envie um arquivo PDF ou uma imagem (PNG, JPG ou WEBP).");
+        return;
+      }
+
+      setErrorMessage("");
+      setDrafts([]);
+      setFileName(file.name || (isImage ? "print-colado.jpg" : "escala.pdf"));
+
+      if (isImage) {
+        setSourceKind("image");
+        setRawText("");
+        setPageCount(0);
+        setShowRawText(false);
+        setExtracting(true);
+        try {
+          const prepared = await prepareScheduleImageDataUrl(file);
+          setImageDataUrl(prepared.dataUrl);
+          setExtracting(false);
+          await runImageVisionParse(prepared.dataUrl, targetYear);
+        } catch (err) {
+          setExtracting(false);
+          setImageDataUrl("");
+          setErrorMessage(
+            err instanceof Error ? err.message : "Não foi possível preparar esta imagem.",
+          );
+        }
+        return;
+      }
+
+      // PDF Flow
+      setSourceKind("pdf");
+      setImageDataUrl("");
+      setExtracting(true);
+      try {
+        const result = await extractTextFromPdfFile(file);
+        setRawText(result.text);
+        setPageCount(result.pageCount);
+
+        const localDrafts = parseScheduleTextToEvents(result.text, targetYear);
+        setDrafts(localDrafts);
+
+        if (localDrafts.length > 0) {
+          toast.success(
+            `PDF lido (${result.pageCount} pág.): ${localDrafts.length} itens encontrados para conferência.`,
+          );
+        } else {
+          setShowRawText(true);
+          toast.info(
+            "PDF lido, mas o formato da tabela não foi reconhecido automaticamente. Você pode usar 'Organizar com IA' ou ajustar o texto.",
+          );
+        }
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error ? err.message : "Não foi possível ler este arquivo PDF.",
+        );
+        setDrafts([]);
+      } finally {
+        setExtracting(false);
+      }
+    },
+    [runImageVisionParse, targetYear],
+  );
+
+  // Support Ctrl+V pasting a screenshot directly while the dialog is open
+  useEffect(() => {
+    if (!open) return;
+    function onPaste(event: ClipboardEvent) {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      for (const item of Array.from(items)) {
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            event.preventDefault();
+            void processSelectedFile(file);
+            return;
+          }
+        }
+      }
+    }
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [open, processSelectedFile]);
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    void processSelectedFile(file);
   }
 
   function handleLocalReparse() {
     if (!rawText.trim()) {
-      setErrorMessage("Envie um PDF ou cole o texto da escala/calendário primeiro.");
+      setErrorMessage("Envie um PDF, uma imagem ou cole o texto da escala primeiro.");
       return;
     }
     setErrorMessage("");
@@ -131,7 +237,7 @@ export function PdfAgendaImportDialog({
     }
   }
 
-  async function handleAiOrganize() {
+  async function handleAiOrganizeText() {
     if (!rawText.trim()) {
       setErrorMessage("Envie um PDF ou cole o texto antes de organizar com IA.");
       return;
@@ -206,6 +312,7 @@ export function PdfAgendaImportDialog({
   }
 
   const selectedCount = drafts.filter((item) => item.selected).length;
+  const busy = extracting || aiOrganizing;
 
   return (
     <Dialog
@@ -222,25 +329,29 @@ export function PdfAgendaImportDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 font-serif text-xl">
             <FileUp className="h-5 w-5 text-primary" />
-            Importar Escala ou Calendário de PDF
+            Importar Escala ou Calendário (PDF ou Imagem)
           </DialogTitle>
           <DialogDescription>
-            Envie o PDF do calendário anual da igreja/Associação ou da escala de pregadores. Você
-            poderá revisar e editar tudo antes de salvar na sua agenda.
+            Envie um <strong>PDF</strong>, uma <strong>foto/print (PNG, JPG, WEBP)</strong> ou cole
+            um print do WhatsApp com <strong>Ctrl + V</strong>. Você revisa todos os itens antes de
+            salvar na agenda.
           </DialogDescription>
         </DialogHeader>
 
-        {/* Step 1: Upload PDF + Year */}
+        {/* Step 1: Upload PDF or Image + Year */}
         <div className="space-y-4">
           <div className="flex flex-col gap-3 rounded-2xl border border-dashed border-border bg-muted/35 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
-                {fileName
+                {sourceKind === "pdf" && fileName
                   ? `${fileName} (${pageCount} ${pageCount === 1 ? "página" : "páginas"})`
-                  : "Selecione um arquivo PDF do seu computador ou celular"}
+                  : sourceKind === "image" && fileName
+                    ? `Imagem: ${fileName}`
+                    : "Escolha um PDF, foto/print ou pressione Ctrl + V"}
               </p>
               <p className="text-xs text-muted-foreground">
-                Leitura local gratuita direto no navegador. PDFs de texto ou tabelas (até 15 MB).
+                PDFs usam leitura local gratuita (com opção de IA); imagens usam leitura visual por
+                IA para extrair tabelas e datas (até 15 MB).
               </p>
             </div>
 
@@ -265,83 +376,129 @@ export function PdfAgendaImportDialog({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="application/pdf,.pdf"
-                onChange={(e) => void handleFileChange(e)}
+                accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+                onChange={handleFileChange}
                 className="hidden"
               />
               <Button
                 type="button"
                 variant="outline"
-                disabled={extracting}
+                disabled={busy}
                 onClick={() => fileInputRef.current?.click()}
                 className="gap-1.5 rounded-xl bg-card"
               >
-                {extracting ? (
+                {busy ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Upload className="h-4 w-4" />
                 )}
-                {extracting ? "Lendo PDF..." : fileName ? "Trocar PDF" : "Escolher PDF"}
+                {extracting
+                  ? "Lendo arquivo..."
+                  : aiOrganizing
+                    ? "Analisando..."
+                    : fileName
+                      ? "Trocar arquivo"
+                      : "PDF ou Imagem"}
               </Button>
             </div>
           </div>
 
-          {/* Toggle raw text / paste manually + optional AI organizer */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => setShowRawText((prev) => !prev)}
-              className="cursor-pointer text-xs font-medium text-primary hover:underline"
-            >
-              {showRawText
-                ? "Ocultar texto extraído / manual"
-                : rawText
-                  ? "Ver ou editar texto extraído do PDF"
-                  : "Ou colar texto da escala manualmente"}
-            </button>
+          {/* Image Preview Bar when an image is selected */}
+          {sourceKind === "image" && imageDataUrl && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <img
+                  src={imageDataUrl}
+                  alt="Prévia da imagem importada"
+                  className="h-16 w-20 rounded-xl border border-border object-cover"
+                />
+                <div className="space-y-0.5">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+                    <ImageIcon className="h-3.5 w-3.5 text-primary" />
+                    Imagem pronta para leitura
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Se você alterou o ano padrão acima, clique em reler imagem.
+                  </p>
+                </div>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {rawText && (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={handleLocalReparse}
-                    disabled={aiOrganizing}
-                    className="h-8 gap-1.5 rounded-xl text-xs"
-                  >
-                    <Wand2 className="h-3.5 w-3.5" />
-                    Leitura automática (grátis)
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void handleAiOrganize()}
-                    disabled={aiOrganizing}
-                    className="h-8 gap-1.5 rounded-xl border-lavender-foreground/30 bg-lavender text-xs text-lavender-foreground hover:bg-lavender/80"
-                    title="Opcional: usa a IA do site para interpretar tabelas complexas"
-                  >
-                    {aiOrganizing ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-3.5 w-3.5" />
-                    )}
-                    {aiOrganizing ? "Organizando com IA..." : "Organizar com IA (opcional)"}
-                  </Button>
-                </>
-              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => void runImageVisionParse(imageDataUrl, targetYear)}
+                className="gap-1.5 self-start rounded-xl border-lavender-foreground/30 bg-lavender text-xs text-lavender-foreground hover:bg-lavender/80 sm:self-auto"
+              >
+                {aiOrganizing ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                {aiOrganizing ? "Lendo imagem..." : "Reler imagem com IA"}
+              </Button>
             </div>
-          </div>
+          )}
 
-          {showRawText && (
+          {/* Toggle raw text / paste manually + optional AI organizer for PDF/text */}
+          {sourceKind !== "image" && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowRawText((prev) => !prev)}
+                className="cursor-pointer text-xs font-medium text-primary hover:underline"
+              >
+                {showRawText
+                  ? "Ocultar texto extraído / manual"
+                  : rawText
+                    ? "Ver ou editar texto extraído do PDF"
+                    : "Ou colar texto da escala manualmente"}
+              </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {rawText && (
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleLocalReparse}
+                      disabled={busy}
+                      className="h-8 gap-1.5 rounded-xl text-xs"
+                    >
+                      <Wand2 className="h-3.5 w-3.5" />
+                      Leitura automática (grátis)
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void handleAiOrganizeText()}
+                      disabled={busy}
+                      className="h-8 gap-1.5 rounded-xl border-lavender-foreground/30 bg-lavender text-xs text-lavender-foreground hover:bg-lavender/80"
+                      title="Opcional: usa a IA do site para interpretar tabelas complexas"
+                    >
+                      {aiOrganizing ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      {aiOrganizing ? "Organizando com IA..." : "Organizar com IA (opcional)"}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {showRawText && sourceKind !== "image" && (
             <div className="space-y-2">
               <Textarea
                 rows={6}
                 value={rawText}
                 onChange={(e) => setRawText(e.target.value)}
-                placeholder="Cole aqui o texto de uma escala ou calendário (ex.: 07/03/2027 - Culto Divino - Pr. Lucas) e clique em 'Leitura automática'..."
+                placeholder="Cole aqui o texto de uma escala ou calendário (ex.: 07/03/2027 - Culto Divino - Pr. Lucas) e clique em 'Identificar datas'..."
                 className="rounded-xl font-mono text-xs"
               />
               <div className="flex justify-end">

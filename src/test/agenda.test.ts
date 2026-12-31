@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  agendaImageAiParseInput,
   buildAgendaIcs,
   churchEventInput,
   groupEventsByMonth,
@@ -73,6 +74,20 @@ MAIO 2027
         preacher: "Pr. Lucas",
       }).success,
     ).toBe(true);
+
+    expect(
+      agendaImageAiParseInput.safeParse({
+        imageDataUrl: "data:image/jpeg;base64,/9j/4AAQSkZJRg==",
+        defaultYear: 2027,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      agendaImageAiParseInput.safeParse({
+        imageDataUrl: "https://example.com/foto.jpg",
+        defaultYear: 2027,
+      }).success,
+    ).toBe(false);
   });
 
   it("agrupa eventos por mês e exporta arquivo iCalendar (.ics) válido", () => {

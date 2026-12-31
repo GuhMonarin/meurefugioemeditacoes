@@ -81,6 +81,17 @@ export const agendaAiParseInput = z.object({
   defaultYear: z.number().int().min(2000).max(2100),
 });
 
+export const agendaImageAiParseInput = z.object({
+  imageDataUrl: z
+    .string()
+    .regex(
+      /^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/,
+      "Formato de imagem não suportado. Use PNG, JPG ou WEBP.",
+    )
+    .max(6_500_000, "A imagem ficou muito grande. Tente um recorte menor."),
+  defaultYear: z.number().int().min(2000).max(2100),
+});
+
 export interface ImportedEventDraft {
   tempId: string;
   selected: boolean;

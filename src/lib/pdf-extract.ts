@@ -82,3 +82,62 @@ export const extractTextFromPdfFile = createClientOnlyFn(
     };
   },
 );
+
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+const MAX_IMAGE_DIMENSION = 2048;
+
+export interface PreparedImageResult {
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
+/**
+ * Loads an image file (PNG/JPG/WEBP) in the browser, resizes it safely to at most 2048px
+ * on the longest edge while keeping table text crisp, and returns a JPEG data URL.
+ */
+export const prepareScheduleImageDataUrl = createClientOnlyFn(
+  async (file: File): Promise<PreparedImageResult> => {
+    if (!/^image\/(png|jpeg|jpg|webp)$/i.test(file.type)) {
+      throw new Error("Formato não suportado. Envie uma imagem PNG, JPG ou WEBP.");
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      throw new Error("A imagem excede 15 MB. Tente uma foto ou print menor.");
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Não foi possível abrir esta imagem."));
+        image.src = objectUrl;
+      });
+
+      const scale = Math.min(
+        1,
+        MAX_IMAGE_DIMENSION / Math.max(img.naturalWidth || 1, img.naturalHeight || 1),
+      );
+      const width = Math.max(1, Math.round(img.naturalWidth * scale));
+      const height = Math.max(1, Math.round(img.naturalHeight * scale));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        throw new Error("Não foi possível processar a imagem neste navegador.");
+      }
+
+      // White background prevents transparent PNG text from turning dark on JPEG export
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+      return { dataUrl, width, height };
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  },
+);
