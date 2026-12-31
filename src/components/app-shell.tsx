@@ -2,20 +2,24 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   BookOpen,
+  ClipboardCheck,
   Feather,
   Home,
   LogIn,
   LogOut,
   Menu,
   Mic2,
+  Moon,
   Plus,
   Star,
+  Sun,
   User as UserIcon,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getUserDisplayName, useAuth } from "@/hooks/use-auth";
+import { useTheme } from "@/hooks/use-theme";
 import { supabase } from "@/integrations/supabase/client";
 
 function BrandMark() {
@@ -33,6 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const { user, loading } = useAuth();
+  const { isDark, mounted: themeMounted, toggleTheme } = useTheme();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   useEffect(() => {
@@ -76,13 +81,29 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </Link>
 
-        <Link
-          to="/escrever"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
-          aria-label="Escrever novo texto"
-        >
-          <Plus className="h-4 w-4" />
-        </Link>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-muted"
+            aria-label={isDark ? "Ativar modo claro" : "Ativar modo escuro"}
+            title={isDark ? "Modo claro" : "Modo escuro"}
+          >
+            {themeMounted && isDark ? (
+              <Sun className="h-[18px] w-[18px]" />
+            ) : (
+              <Moon className="h-[18px] w-[18px]" />
+            )}
+          </button>
+
+          <Link
+            to="/escrever"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+            aria-label="Escrever novo texto"
+          >
+            <Plus className="h-4 w-4" />
+          </Link>
+        </div>
       </header>
 
       {/* Mobile backdrop */}
@@ -150,7 +171,33 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Star className="h-[18px] w-[18px] shrink-0" />
             <span>Favoritos</span>
           </Link>
+          <Link to="/cerimonias" className="nav-link">
+            <ClipboardCheck className="h-[18px] w-[18px] shrink-0" />
+            <span>Cerimônias</span>
+          </Link>
         </nav>
+
+        {/* Theme Switch */}
+        <div className="px-4 pb-3">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            aria-label={isDark ? "Mudar para modo claro" : "Mudar para modo escuro"}
+          >
+            <span className="inline-flex items-center gap-2">
+              {themeMounted && isDark ? (
+                <Sun className="h-4 w-4 text-gold" />
+              ) : (
+                <Moon className="h-4 w-4 text-primary" />
+              )}
+              {themeMounted && isDark ? "Modo claro" : "Modo escuro"}
+            </span>
+            <span className="text-[11px] text-muted-foreground">
+              {themeMounted && isDark ? "Noite" : "Dia"}
+            </span>
+          </button>
+        </div>
 
         <div className="border-t border-border p-4">
           {loading ? (

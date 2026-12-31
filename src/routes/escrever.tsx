@@ -4,10 +4,12 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
   BookOpen,
+  Download,
   FileText,
   Loader2,
   Lock,
   Mic2,
+  Presentation,
   Printer,
   Save,
   Sparkles,
@@ -17,6 +19,8 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import { AiAssistantPanel } from "@/components/ai-assistant-panel";
+import { PulpitMode } from "@/components/pulpit-mode";
+import { TemplatePickerDialog } from "@/components/template-picker-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,14 +37,19 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
+import { useTheme } from "@/hooks/use-theme";
 import {
   appendSuggestion,
   countWords,
-  DOCUMENT_TEMPLATES,
   documentInput,
+  downloadPulpitText,
+  estimateReadingMinutes,
   getExampleById,
+  getMinistryTemplateById,
   kindLabel,
+  MINISTRY_TEMPLATES,
   type DocumentKind,
+  type MinistryTemplate,
 } from "@/lib/documents";
 import { deleteDocument, getDocument, saveDocument } from "@/lib/documents.functions";
 import { cn } from "@/lib/utils";
@@ -49,6 +58,7 @@ const editorSearchSchema = z.object({
   kind: z.enum(["meditation", "sermon"]).optional(),
   id: z.string().uuid().optional(),
   example: z.string().optional(),
+  template: z.string().optional(),
 });
 
 export const Route = createFileRoute("/escrever")({
@@ -59,7 +69,7 @@ export const Route = createFileRoute("/escrever")({
       {
         name: "description",
         content:
-          "Escreva meditações pessoais e prepare sermões em um editor calmo com ajuda de IA opcional.",
+          "Escreva meditações pessoais e prepare sermões em um editor calmo com Modo Púlpito, modelos prontos e ajuda de IA opcional.",
       },
     ],
   }),
@@ -71,6 +81,7 @@ function EditorPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, loading: authLoading } = useAuth();
+  const { isDark } = useTheme();
 
   const exampleDoc = search.example ? getExampleById(search.example) : undefined;
   const isExampleView = Boolean(exampleDoc);
@@ -83,6 +94,8 @@ function EditorPage() {
   const [favorite, setFavorite] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showAiPanel, setShowAiPanel] = useState(true);
+  const [pulpitOpen, setPulpitOpen] = useState(false);
+  const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [validationError, setValidationError] = useState("");
 
@@ -92,20 +105,31 @@ function EditorPage() {
     queryFn: () => getDocument({ data: { id: search.id! } }),
   });
 
-  // Sync form state when switching route search params (new vs existing)
+  // Sync form state when switching route search params (new vs template vs existing)
   useEffect(() => {
     if (isExampleView) return;
     if (!search.id) {
+      const presetTemplate = search.template ? getMinistryTemplateById(search.template) : undefined;
       setDocId(undefined);
-      setKind(search.kind ?? "meditation");
-      setTitle("");
-      setReference("");
-      setContent("");
-      setFavorite(false);
-      setHasUnsavedChanges(false);
-      setValidationError("");
+      if (presetTemplate) {
+        setKind(presetTemplate.kind);
+        setTitle("");
+        setReference("");
+        setContent(presetTemplate.content);
+        setFavorite(false);
+        setHasUnsavedChanges(false);
+        setValidationError("");
+      } else {
+        setKind(search.kind ?? "meditation");
+        setTitle("");
+        setReference("");
+        setContent("");
+        setFavorite(false);
+        setHasUnsavedChanges(false);
+        setValidationError("");
+      }
     }
-  }, [search.id, search.kind, isExampleView]);
+  }, [search.id, search.kind, search.template, isExampleView]);
 
   // Populate editor when existing document finishes loading
   useEffect(() => {
@@ -205,14 +229,32 @@ function EditorPage() {
     setHasUnsavedChanges(true);
   }
 
-  function handleApplyTemplate() {
-    setContent(DOCUMENT_TEMPLATES[kind]);
+  function handleApplyMinistryTemplate(template: MinistryTemplate, mode: "replace" | "append") {
+    setKind(template.kind);
+    if (!reference.trim() && mode === "replace") {
+      setReference(template.suggestedReference);
+    }
+    setContent((prev) =>
+      mode === "append" ? appendSuggestion(prev, template.content) : template.content,
+    );
     setHasUnsavedChanges(true);
+    toast.success(`Modelo "${template.name}" aplicado.`);
+  }
+
+  function handleExportTxt(docParams: {
+    kind: DocumentKind;
+    title: string;
+    reference: string;
+    content: string;
+  }) {
+    downloadPulpitText(docParams);
+    toast.success("Texto exportado para arquivo (.txt).");
   }
 
   // Example Read-Only View (never saved on load)
   if (exampleDoc) {
-    const exampleIsSermon = exampleDoc.kind === "sermon";
+    const exampleKind: DocumentKind = exampleDoc.kind === "sermon" ? "sermon" : "meditation";
+    const exampleIsSermon = exampleKind === "sermon";
     return (
       <div className="page-container max-w-4xl">
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -222,7 +264,17 @@ function EditorPage() {
               Voltar ao início
             </Link>
           </Button>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setPulpitOpen(true)}
+              className="gap-1.5 rounded-xl"
+            >
+              <Presentation className="h-4 w-4" />
+              Modo Púlpito
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -234,7 +286,7 @@ function EditorPage() {
               Imprimir
             </Button>
             <Button asChild size="sm" className="gap-1.5 rounded-xl">
-              <Link to="/escrever" search={{ kind: exampleIsSermon ? "sermon" : "meditation" }}>
+              <Link to="/escrever" search={{ kind: exampleKind }}>
                 Escrever meu próprio texto
               </Link>
             </Button>
@@ -257,11 +309,11 @@ function EditorPage() {
           )}
         </div>
 
-        <article className="rounded-3xl border border-border bg-card p-7 shadow-xs sm:p-11">
+        <article className="pulpit-print-sheet rounded-3xl border border-border bg-card p-7 shadow-xs sm:p-11">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="gap-1 rounded-full">
               {exampleIsSermon ? <Mic2 className="h-3 w-3" /> : <BookOpen className="h-3 w-3" />}
-              {kindLabel(exampleDoc.kind)}
+              {kindLabel(exampleKind)}
             </Badge>
             {exampleDoc.reference && (
               <span className="text-sm font-medium text-gold">{exampleDoc.reference}</span>
@@ -272,10 +324,20 @@ function EditorPage() {
             {exampleDoc.title}
           </h1>
 
-          <div className="mt-7 whitespace-pre-wrap font-serif text-base leading-8 text-foreground/90">
+          <div className="pulpit-print-body mt-7 whitespace-pre-wrap font-serif text-base leading-8 text-foreground/90">
             {exampleDoc.content}
           </div>
         </article>
+
+        <PulpitMode
+          open={pulpitOpen}
+          onClose={() => setPulpitOpen(false)}
+          kind={exampleKind}
+          title={exampleDoc.title}
+          reference={exampleDoc.reference}
+          content={exampleDoc.content}
+          defaultDark={isDark}
+        />
       </div>
     );
   }
@@ -326,6 +388,7 @@ function EditorPage() {
   }
 
   const words = countWords(content);
+  const readingMinutes = estimateReadingMinutes(content);
 
   return (
     <div className="page-container">
@@ -356,7 +419,31 @@ function EditorPage() {
             aria-pressed={favorite}
           >
             <Star className="h-4 w-4" fill={favorite ? "currentColor" : "none"} />
-            {favorite ? "Favorito" : "Favoritar"}
+            <span className="hidden sm:inline">{favorite ? "Favorito" : "Favoritar"}</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setTemplateDialogOpen(true)}
+            className="gap-1.5 rounded-xl"
+            title="Escolher modelo pronto para Culto de Sábado, Quarta, Pôr do Sol ou Pequeno Grupo"
+          >
+            <FileText className="h-4 w-4" />
+            <span>Modelos</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setPulpitOpen(true)}
+            className="gap-1.5 rounded-xl"
+            title="Abrir leitura em tela cheia com cronômetro e ajuste de fonte"
+          >
+            <Presentation className="h-4 w-4" />
+            <span>Modo Púlpito</span>
           </Button>
 
           <Button
@@ -370,7 +457,19 @@ function EditorPage() {
             )}
           >
             <Sparkles className="h-4 w-4" />
-            {showAiPanel ? "Ocultar IA" : "Ajuda de IA"}
+            <span className="hidden sm:inline">{showAiPanel ? "Ocultar IA" : "Ajuda de IA"}</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => handleExportTxt({ kind, title, reference, content })}
+            className="gap-1.5 rounded-xl"
+            title="Exportar esboço em arquivo .txt"
+          >
+            <Download className="h-4 w-4" />
+            <span className="hidden xl:inline">.txt</span>
           </Button>
 
           <Button
@@ -379,10 +478,10 @@ function EditorPage() {
             size="sm"
             onClick={() => window.print()}
             className="gap-1.5 rounded-xl"
-            title="Imprimir texto"
+            title="Imprimir formatado para púlpito ou salvar PDF"
           >
             <Printer className="h-4 w-4" />
-            <span className="hidden sm:inline">Imprimir</span>
+            <span className="hidden xl:inline">Imprimir</span>
           </Button>
 
           {docId && user && (
@@ -426,8 +525,8 @@ function EditorPage() {
           <div className="flex items-center gap-3 text-sm">
             <Lock className="h-4 w-4 shrink-0 text-primary" />
             <p className="text-muted-foreground">
-              Você pode experimentar o editor livremente, mas precisa entrar na sua conta para
-              salvar este texto na sua biblioteca privada.
+              Você pode experimentar o editor, os modelos prontos e o Modo Púlpito livremente, mas
+              precisa entrar na sua conta para salvar este texto na sua biblioteca privada.
             </p>
           </div>
           <Button asChild size="sm" className="shrink-0 rounded-xl">
@@ -448,12 +547,12 @@ function EditorPage() {
       {/* Main Editor + Optional AI Assistant Layout */}
       <div
         className={cn(
-          "grid grid-cols-1 gap-6 items-start",
+          "grid grid-cols-1 items-start gap-6",
           showAiPanel && "lg:grid-cols-[minmax(0,1fr)_340px]",
         )}
       >
         {/* Paper Writing Canvas */}
-        <div className="rounded-3xl border border-border bg-card p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-9">
+        <div className="pulpit-print-sheet rounded-3xl border border-border bg-card p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-9">
           {/* Kind Switcher & Reference */}
           <div className="no-print flex flex-col gap-4 border-b border-border/80 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div
@@ -490,7 +589,7 @@ function EditorPage() {
                 className={cn(
                   "inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors",
                   kind === "sermon"
-                    ? "bg-card text-amber-900 shadow-xs"
+                    ? "bg-card text-amber-900 shadow-xs dark:text-amber-200"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -517,15 +616,18 @@ function EditorPage() {
             </div>
           </div>
 
-          {/* Print-only header */}
-          <div className="hidden print:block print:mb-4">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground">
-              {kindLabel(kind)} {reference ? `• ${reference}` : ""}
+          {/* Print-only pulpit header */}
+          <div className="hidden print:mb-5 print:block print:border-b print:border-black/20 print:pb-3">
+            <p className="text-xs font-semibold tracking-widest text-neutral-600 uppercase">
+              Meu Refúgio • {kindLabel(kind)} {reference ? `• ${reference}` : ""}
             </p>
+            <h1 className="mt-2 font-serif text-3xl font-bold text-black">
+              {title || "Sem título"}
+            </h1>
           </div>
 
           {/* Title */}
-          <div className="mt-6">
+          <div className="no-print mt-6">
             <label htmlFor="doc-title" className="sr-only">
               Título
             </label>
@@ -543,24 +645,28 @@ function EditorPage() {
             />
           </div>
 
-          {/* Optional template helper when content is empty */}
+          {/* Quick ministry template chips when content is empty */}
           {!content.trim() && (
-            <div className="no-print mt-4 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={handleApplyTemplate}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-secondary/60 hover:text-primary"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                {kind === "sermon"
-                  ? "Inserir estrutura sugerida de sermão"
-                  : "Inserir roteiro simples de meditação"}
-              </button>
+            <div className="no-print mt-4 space-y-2">
+              <p className="text-xs text-muted-foreground">Começar com um modelo pronto:</p>
+              <div className="flex flex-wrap items-center gap-2">
+                {MINISTRY_TEMPLATES.slice(0, 5).map((template) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    onClick={() => handleApplyMinistryTemplate(template, "replace")}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-secondary/60 hover:text-primary"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    {template.occasion}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
-          {/* Body Content */}
-          <div className="mt-5">
+          {/* Body Content (screen textarea) */}
+          <div className="no-print mt-5">
             <label htmlFor="doc-content" className="sr-only">
               Conteúdo do texto
             </label>
@@ -582,10 +688,16 @@ function EditorPage() {
             />
           </div>
 
+          {/* Print-only body (cleanly formatted without textarea clipping) */}
+          <div className="pulpit-print-body hidden whitespace-pre-wrap font-serif print:block">
+            {content}
+          </div>
+
           {/* Footer Status */}
           <div className="no-print mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4 text-xs text-muted-foreground">
             <span>
               {words} {words === 1 ? "palavra" : "palavras"}
+              {readingMinutes > 0 && ` • ~${readingMinutes} min de fala`}
             </span>
             <span>Atalho: Ctrl + S para salvar</span>
           </div>
@@ -602,6 +714,25 @@ function EditorPage() {
           />
         )}
       </div>
+
+      {/* Fullscreen Pulpit Mode */}
+      <PulpitMode
+        open={pulpitOpen}
+        onClose={() => setPulpitOpen(false)}
+        kind={kind}
+        title={title}
+        reference={reference}
+        content={content}
+        defaultDark={isDark}
+      />
+
+      {/* Ministry Templates Picker Dialog */}
+      <TemplatePickerDialog
+        open={templateDialogOpen}
+        onOpenChange={setTemplateDialogOpen}
+        hasExistingContent={Boolean(content.trim())}
+        onSelectTemplate={handleApplyMinistryTemplate}
+      />
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>

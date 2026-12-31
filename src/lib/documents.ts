@@ -69,9 +69,277 @@ export function countWords(text: string): number {
   return trimmed.split(/\s+/).length;
 }
 
+export function estimateReadingMinutes(text: string, wordsPerMinute = 130): number {
+  const words = countWords(text);
+  if (words === 0) return 0;
+  return Math.max(1, Math.round(words / wordsPerMinute));
+}
+
+export function formatDurationSeconds(totalSeconds: number): string {
+  const negative = totalSeconds < 0;
+  const abs = Math.abs(Math.floor(totalSeconds));
+  const hours = Math.floor(abs / 3600);
+  const minutes = Math.floor((abs % 3600) / 60);
+  const seconds = abs % 60;
+  const mm = String(minutes).padStart(2, "0");
+  const ss = String(seconds).padStart(2, "0");
+  const formatted = hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+  return negative ? `-${formatted}` : formatted;
+}
+
+export interface PulpitBlock {
+  type: "heading" | "paragraph";
+  text: string;
+}
+
+const HEADING_PATTERNS = [
+  /^(introdução|contexto|conclusão|aplicação|aplicação prática|apelo|apelo e conclusão|oração|oração final|reflexão|reflexão pessoal|quebra-gelo|leitura bíblica|perguntas|hino|louvor|boas-vindas|momento de oração|encerramento|gratidão)/i,
+  /^\d+\.\s+\S+/,
+  /^#{1,3}\s+\S+/,
+];
+
+export function parsePulpitBlocks(content: string): PulpitBlock[] {
+  const lines = content.split(/\r?\n/);
+  const blocks: PulpitBlock[] = [];
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+
+    const cleanHeading = trimmed.replace(/^#{1,3}\s+/, "");
+    const looksLikeHeading =
+      trimmed.length <= 90 &&
+      !trimmed.endsWith(".") &&
+      HEADING_PATTERNS.some((pattern) => pattern.test(trimmed));
+
+    if (looksLikeHeading) {
+      blocks.push({ type: "heading", text: cleanHeading });
+    } else {
+      blocks.push({ type: "paragraph", text: trimmed });
+    }
+  }
+
+  return blocks;
+}
+
+export function formatPulpitExportText(params: {
+  kind: DocumentKind;
+  title: string;
+  reference: string;
+  content: string;
+}): string {
+  const headerLines = [
+    `MEU REFÚGIO — ${kindLabel(params.kind).toUpperCase()}`,
+    params.title.trim() || "Sem título",
+    params.reference.trim() ? `Referência bíblica: ${params.reference.trim()}` : "",
+    "=".repeat(52),
+  ].filter(Boolean);
+
+  return `${headerLines.join("\n")}\n\n${params.content.trim()}\n`;
+}
+
+export function downloadPulpitText(params: {
+  kind: DocumentKind;
+  title: string;
+  reference: string;
+  content: string;
+}): void {
+  const text = formatPulpitExportText(params);
+  const slug = (params.title.trim() || "meu-refugio-texto")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60);
+
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${slug || "esboco-pulpito"}.txt`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export interface MinistryTemplate {
+  id: string;
+  kind: DocumentKind;
+  occasion: string;
+  name: string;
+  description: string;
+  suggestedDurationMinutes: number;
+  suggestedReference: string;
+  content: string;
+}
+
+export const MINISTRY_TEMPLATES: MinistryTemplate[] = [
+  {
+    id: "culto-sabado",
+    kind: "sermon",
+    occasion: "Culto de Sábado",
+    name: "Culto Divino de Sábado",
+    description:
+      "Estrutura clássica para a mensagem principal do sábado com contexto, três pontos, aplicação e apelo.",
+    suggestedDurationMinutes: 30,
+    suggestedReference: "Salmos 23:1–6",
+    content: `Introdução
+Acolhida à igreja e apresentação do tema central da passagem.
+
+Contexto bíblico
+Breve explicação do cenário e do propósito original do texto.
+
+1. Primeiro ponto — O que o texto revela sobre Deus
+
+
+2. Segundo ponto — O que o texto revela sobre nossa caminhada
+
+
+3. Terceiro ponto — Como viver essa esperança hoje
+
+
+Aplicação prática
+Um passo claro e possível para a semana da igreja.
+
+Apelo e conclusão
+Convite respeitoso à entrega e oração final.`,
+  },
+  {
+    id: "culto-quarta",
+    kind: "sermon",
+    occasion: "Culto de Quarta",
+    name: "Culto de Quarta-feira (Oração)",
+    description:
+      "Mensagem breve e encorajadora pensada para preparar o coração da igreja para o momento de oração.",
+    suggestedDurationMinutes: 15,
+    suggestedReference: "Filipenses 4:6–7",
+    content: `Boas-vindas e motivação
+Acolher os irmãos no meio da semana e lembrar que Deus nos ouve.
+
+Leitura bíblica e reflexão breve
+Ideia central da passagem em linguagem simples e próxima.
+
+1. Uma promessa para guardar no coração
+
+
+2. Uma atitude de confiança para os próximos dias
+
+
+Momento de oração intercessória
+Motivos da igreja, enfermos, famílias e pedidos especiais.
+
+Encerramento
+Bênção final e despedida.`,
+  },
+  {
+    id: "por-do-sol",
+    kind: "meditation",
+    occasion: "Pôr do Sol",
+    name: "Recepção de Sábado (Pôr do Sol)",
+    description:
+      "Meditação curta e serena para receber o sábado em família, no pequeno grupo ou na igreja.",
+    suggestedDurationMinutes: 10,
+    suggestedReference: "Isaías 58:13–14",
+    content: `Gratidão pela semana
+Reconhecer as bênçãos, o cuidado de Deus e entregar as cansaços da semana.
+
+Leitura bíblica
+
+
+Reflexão breve
+O que esta passagem nos ensina sobre descansar na presença do Criador?
+
+Aplicação para este sábado
+Como tornar estas horas mais leves, fraternas e centradas em Deus?
+
+Oração de recepção do sábado
+Agradecer pela semana que termina e consagrar o sábado ao Senhor.`,
+  },
+  {
+    id: "pequeno-grupo",
+    kind: "meditation",
+    occasion: "Pequeno Grupo",
+    name: "Estudo para Pequeno Grupo",
+    description:
+      "Roteiro participativo com quebra-gelo, leitura em conjunto, perguntas de diálogo e oração.",
+    suggestedDurationMinutes: 25,
+    suggestedReference: "João 15:1–8",
+    content: `Quebra-gelo acolhedor
+Uma pergunta leve para todos se sentirem à vontade e participarem.
+
+Leitura bíblica em conjunto
+
+
+Perguntas para conversa
+1. O que mais chamou sua atenção neste texto?
+2. O que esta passagem nos ensina sobre o caráter de Deus?
+3. Como podemos praticar isso na nossa casa, trabalho ou igreja nesta semana?
+
+Aplicação prática do grupo
+Um gesto concreto de cuidado ou missão para fazermos juntos.
+
+Pedidos e oração em grupo
+Registrar os pedidos dos presentes e orar uns pelos outros.`,
+  },
+  {
+    id: "santa-ceia",
+    kind: "sermon",
+    occasion: "Santa Ceia",
+    name: "Meditação para Santa Ceia",
+    description:
+      "Roteiro reverente para conduzir a Cerimônia da Humildade (Lava-pés) e a comunhão do pão e do cálice.",
+    suggestedDurationMinutes: 20,
+    suggestedReference: "1 Coríntios 11:23–26; João 13:1–17",
+    content: `Introdução — O convite à mesa do Senhor
+Lembrar que a Santa Ceia é um memorial de graça, perdão e renovação.
+
+1. A Cerimônia da Humildade (Lava-pés)
+Servir uns aos outros com humildade e reconciliação (João 13:12–17).
+
+2. O Pão — O corpo entregue por nós
+Reflexão breve antes da oração e distribuição do pão sem fermento.
+
+3. O Cálice — A nova aliança e a esperança do reencontro
+Reflexão breve antes da oração e distribuição do suco de uva.
+
+Oração de consagração e hino final
+Sair em gratidão e paz (Mateus 26:30).`,
+  },
+  {
+    id: "meditacao-diaria",
+    kind: "meditation",
+    occasion: "Devocional",
+    name: "Meditação Pessoal Diária",
+    description: "Roteiro simples e contemplativo para o seu momento devocional diário na Palavra.",
+    suggestedDurationMinutes: 10,
+    suggestedReference: "Salmos 46:10",
+    content: `Contexto do texto
+
+
+Reflexão pessoal
+
+
+Aplicação para hoje
+
+
+Oração
+`,
+  },
+];
+
+export function getMinistryTemplateById(id: string): MinistryTemplate | undefined {
+  return MINISTRY_TEMPLATES.find((template) => template.id === id);
+}
+
 export const DOCUMENT_TEMPLATES: Record<DocumentKind, string> = {
-  meditation: `Contexto do texto\n\n\nReflexão pessoal\n\n\nAplicação para hoje\n\n\nOração\n`,
-  sermon: `Introdução\n\n\n1. Primeiro ponto\n\n\n2. Segundo ponto\n\n\n3. Terceiro ponto\n\n\nAplicação prática\n\n\nConclusão\n`,
+  meditation:
+    MINISTRY_TEMPLATES.find((t) => t.id === "meditacao-diaria")?.content ??
+    `Contexto do texto\n\n\nReflexão pessoal\n\n\nAplicação para hoje\n\n\nOração\n`,
+  sermon:
+    MINISTRY_TEMPLATES.find((t) => t.id === "culto-sabado")?.content ??
+    `Introdução\n\n\n1. Primeiro ponto\n\n\n2. Segundo ponto\n\n\n3. Terceiro ponto\n\n\nAplicação prática\n\n\nConclusão\n`,
 };
 
 export const AI_QUICK_PROMPTS: Record<DocumentKind, { label: string; request: string }[]> = {
@@ -82,17 +350,19 @@ export const AI_QUICK_PROMPTS: Record<DocumentKind, { label: string; request: st
         "Apresente o contexto histórico e literário desta passagem para enriquecer minha meditação.",
     },
     {
-      label: "Perguntas para reflexão",
+      label: "Pôr do Sol / Sábado",
       request:
-        "Sugira perguntas gentis e profundas para reflexão pessoal a partir desta passagem e do meu texto.",
+        "Sugira uma breve meditação acolhedora para recepção do sábado (pôr do sol) a partir desta passagem e das minhas anotações.",
     },
     {
-      label: "Aplicação prática",
-      request: "Sugira passos simples e práticos para viver esta mensagem no dia a dia.",
+      label: "Perguntas para PG",
+      request:
+        "Sugira 3 perguntas abertas e respeitosas para conversa em pequeno grupo baseadas nesta passagem e no meu texto.",
     },
     {
-      label: "Sugestão de oração",
-      request: "Sugira uma breve oração inspirada nesta passagem e no que escrevi.",
+      label: "Aplicação e oração",
+      request:
+        "Sugira passos práticos para viver esta mensagem hoje e uma breve oração inspirada no texto.",
     },
   ],
   sermon: [
@@ -102,19 +372,19 @@ export const AI_QUICK_PROMPTS: Record<DocumentKind, { label: string; request: st
         "Ajude a organizar este sermão com introdução, três pontos claros, aplicação e conclusão.",
     },
     {
-      label: "Introdução e conclusão",
+      label: "Culto de Quarta (breve)",
       request:
-        "Sugira uma introdução acolhedora e uma conclusão marcante mantendo minhas ideias principais.",
+        "Sugira uma estrutura breve e encorajadora para culto de oração de quarta-feira mantendo minhas ideias.",
     },
     {
-      label: "Aplicação para a igreja",
+      label: "Introdução e apelo",
       request:
-        "Sugira aplicações práticas e respeitosas para a vida cotidiana a partir desta passagem.",
+        "Sugira uma introdução acolhedora e um apelo final respeitoso mantendo o foco bíblico das minhas anotações.",
     },
     {
       label: "Clareza e fluidez",
       request:
-        "Revise a organização das ideias e sugira melhorias de clareza sem substituir meu estilo.",
+        "Revise a organização das ideias e sugira melhorias de clareza para pregação sem substituir meu estilo.",
     },
   ],
 };

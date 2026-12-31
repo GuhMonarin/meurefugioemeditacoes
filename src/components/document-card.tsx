@@ -40,7 +40,7 @@ export function DocumentCard({
               className={cn(
                 "gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium",
                 isSermon
-                  ? "bg-amber-50 text-amber-900 border-amber-200/70"
+                  ? "bg-amber-50 text-amber-900 border-amber-200/70 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800/50"
                   : "bg-secondary text-secondary-foreground",
               )}
             >

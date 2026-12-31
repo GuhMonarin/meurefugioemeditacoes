@@ -165,7 +165,7 @@ export function AiAssistantPanel({
               type="button"
               disabled={loading}
               onClick={() => void handleGenerate()}
-              className="w-full gap-2 rounded-xl bg-lavender-foreground text-white hover:bg-lavender-foreground/90"
+              className="w-full gap-2 rounded-xl bg-lavender-foreground text-white hover:bg-lavender-foreground/90 dark:text-[#1b1224]"
             >
               {loading ? (
                 <>

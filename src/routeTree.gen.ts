@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CerimoniasRouteImport } from './routes/cerimonias'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as EscreverRouteImport } from './routes/escrever'
 import { Route as FavoritosRouteImport } from './routes/favoritos'
@@ -19,6 +20,11 @@ import { Route as SermoesRouteImport } from './routes/sermoes'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CerimoniasRoute = CerimoniasRouteImport.update({
+  id: '/cerimonias',
+  path: '/cerimonias',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntrarRoute = EntrarRouteImport.update({
@@ -49,6 +55,7 @@ const SermoesRoute = SermoesRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/cerimonias': typeof CerimoniasRoute
   '/entrar': typeof EntrarRoute
   '/escrever': typeof EscreverRoute
   '/favoritos': typeof FavoritosRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/cerimonias': typeof CerimoniasRoute
   '/entrar': typeof EntrarRoute
   '/escrever': typeof EscreverRoute
   '/favoritos': typeof FavoritosRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/cerimonias': typeof CerimoniasRoute
   '/entrar': typeof EntrarRoute
   '/escrever': typeof EscreverRoute
   '/favoritos': typeof FavoritosRoute
@@ -75,12 +84,26 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/entrar' | '/escrever' | '/favoritos' | '/meditacoes' | '/sermoes'
+    | '/'
+    | '/cerimonias'
+    | '/entrar'
+    | '/escrever'
+    | '/favoritos'
+    | '/meditacoes'
+    | '/sermoes'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/entrar' | '/escrever' | '/favoritos' | '/meditacoes' | '/sermoes'
+  to:
+    | '/'
+    | '/cerimonias'
+    | '/entrar'
+    | '/escrever'
+    | '/favoritos'
+    | '/meditacoes'
+    | '/sermoes'
   id:
     | '__root__'
     | '/'
+    | '/cerimonias'
     | '/entrar'
     | '/escrever'
     | '/favoritos'
@@ -90,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CerimoniasRoute: typeof CerimoniasRoute
   EntrarRoute: typeof EntrarRoute
   EscreverRoute: typeof EscreverRoute
   FavoritosRoute: typeof FavoritosRoute
@@ -104,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cerimonias': {
+      id: '/cerimonias'
+      path: '/cerimonias'
+      fullPath: '/cerimonias'
+      preLoaderRoute: typeof CerimoniasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entrar': {
@@ -146,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CerimoniasRoute: CerimoniasRoute,
   EntrarRoute: EntrarRoute,
   EscreverRoute: EscreverRoute,
   FavoritosRoute: FavoritosRoute,

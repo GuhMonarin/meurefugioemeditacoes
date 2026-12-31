@@ -4,7 +4,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   BookOpen,
+  ClipboardCheck,
   Feather,
+  FileText,
   Lock,
   Mic2,
   ShieldCheck,
@@ -27,7 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getUserDisplayName, useAuth } from "@/hooks/use-auth";
-import { examples, type Document } from "@/lib/documents";
+import { examples, MINISTRY_TEMPLATES, type Document } from "@/lib/documents";
 import {
   deleteDocument,
   getDocumentCounts,
@@ -209,7 +211,7 @@ function HomePage() {
                   {countsQuery.isLoading ? "…" : (countsQuery.data?.sermons ?? 0)}
                 </p>
               </div>
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-800">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
                 <Mic2 className="h-5 w-5" />
               </span>
             </Link>
@@ -376,6 +378,58 @@ function HomePage() {
           </section>
         </>
       )}
+
+      {/* Ministry Quick Tools (Templates & Ceremonies) */}
+      <section aria-labelledby="ministry-tools-heading" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2
+              id="ministry-tools-heading"
+              className="font-serif text-xl font-semibold text-foreground"
+            >
+              Ferramentas para o ministério
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Modelos prontos para cada culto e checklists práticos de cerimônias especiais.
+            </p>
+          </div>
+          <Link
+            to="/cerimonias"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          >
+            <ClipboardCheck className="h-4 w-4" />
+            Abrir Guia de Cerimônias
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {MINISTRY_TEMPLATES.slice(0, 4).map((template) => (
+            <Link
+              key={template.id}
+              to="/escrever"
+              search={{ template: template.id }}
+              className="group flex flex-col justify-between rounded-2xl border border-border bg-card p-4 transition-all hover:border-primary/35 hover:shadow-xs"
+            >
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                  <FileText className="h-3.5 w-3.5" />
+                  {template.occasion}
+                </span>
+                <p className="mt-1.5 font-serif text-base font-semibold text-foreground group-hover:text-primary">
+                  {template.name}
+                </p>
+                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+                  {template.description}
+                </p>
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary">
+                Usar modelo
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog
