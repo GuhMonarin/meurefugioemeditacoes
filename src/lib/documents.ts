@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
+import { stripRichFormatting } from "./rich-text";
 
 export type Document = Database["public"]["Tables"]["documents"]["Row"];
 export type DocumentKind = "meditation" | "sermon";
@@ -57,14 +58,14 @@ export function formatDocumentDate(isoDate: string): string {
 }
 
 export function getDocumentExcerpt(content: string, maxLength = 155): string {
-  const cleaned = content.replace(/\s+/g, " ").trim();
+  const cleaned = stripRichFormatting(content).replace(/\s+/g, " ").trim();
   if (!cleaned) return "Sem conteúdo escrito ainda.";
   if (cleaned.length <= maxLength) return cleaned;
   return `${cleaned.slice(0, maxLength).trimEnd()}…`;
 }
 
 export function countWords(text: string): number {
-  const trimmed = text.trim();
+  const trimmed = stripRichFormatting(text).trim();
   if (!trimmed) return 0;
   return trimmed.split(/\s+/).length;
 }
@@ -135,7 +136,7 @@ export function formatPulpitExportText(params: {
     "=".repeat(52),
   ].filter(Boolean);
 
-  return `${headerLines.join("\n")}\n\n${params.content.trim()}\n`;
+  return `${headerLines.join("\n")}\n\n${stripRichFormatting(params.content)}\n`;
 }
 
 export function downloadPulpitText(params: {
@@ -185,25 +186,25 @@ export const MINISTRY_TEMPLATES: MinistryTemplate[] = [
       "Estrutura clássica para a mensagem principal do sábado com contexto, três pontos, aplicação e apelo.",
     suggestedDurationMinutes: 30,
     suggestedReference: "Salmos 23:1–6",
-    content: `Introdução
+    content: `## Introdução
 Acolhida à igreja e apresentação do tema central da passagem.
 
-Contexto bíblico
+## Contexto bíblico
 Breve explicação do cenário e do propósito original do texto.
 
-1. Primeiro ponto — O que o texto revela sobre Deus
+## 1. Primeiro ponto — O que o texto revela sobre Deus
+Desenvolva aqui a ideia principal com referências bíblicas.
 
+## 2. Segundo ponto — O que o texto revela sobre nossa caminhada
+Ilustre com exemplos práticos do dia a dia.
 
-2. Segundo ponto — O que o texto revela sobre nossa caminhada
+## 3. Terceiro ponto — Como viver essa esperança hoje
+Traga a promessa central da passagem.
 
-
-3. Terceiro ponto — Como viver essa esperança hoje
-
-
-Aplicação prática
+## Aplicação prática
 Um passo claro e possível para a semana da igreja.
 
-Apelo e conclusão
+## Apelo e conclusão
 Convite respeitoso à entrega e oração final.`,
   },
   {
@@ -215,22 +216,22 @@ Convite respeitoso à entrega e oração final.`,
       "Mensagem breve e encorajadora pensada para preparar o coração da igreja para o momento de oração.",
     suggestedDurationMinutes: 15,
     suggestedReference: "Filipenses 4:6–7",
-    content: `Boas-vindas e motivação
+    content: `## Boas-vindas e motivação
 Acolher os irmãos no meio da semana e lembrar que Deus nos ouve.
 
-Leitura bíblica e reflexão breve
+## Leitura bíblica e reflexão breve
 Ideia central da passagem em linguagem simples e próxima.
 
-1. Uma promessa para guardar no coração
+## 1. Uma promessa para guardar no coração
+Escreva a promessa principal do texto.
 
+## 2. Uma atitude de confiança para os próximos dias
+Como aplicar esta verdade no meio da semana.
 
-2. Uma atitude de confiança para os próximos dias
-
-
-Momento de oração intercessória
+## Momento de oração intercessória
 Motivos da igreja, enfermos, famílias e pedidos especiais.
 
-Encerramento
+## Encerramento
 Bênção final e despedida.`,
   },
   {
@@ -242,19 +243,19 @@ Bênção final e despedida.`,
       "Meditação curta e serena para receber o sábado em família, no pequeno grupo ou na igreja.",
     suggestedDurationMinutes: 10,
     suggestedReference: "Isaías 58:13–14",
-    content: `Gratidão pela semana
-Reconhecer as bênçãos, o cuidado de Deus e entregar as cansaços da semana.
+    content: `## Gratidão pela semana
+Reconhecer as bênçãos, o cuidado de Deus e entregar os cansaços da semana.
 
-Leitura bíblica
+## Leitura bíblica
+Anote a passagem escolhida para receber o sábado.
 
-
-Reflexão breve
+## Reflexão breve
 O que esta passagem nos ensina sobre descansar na presença do Criador?
 
-Aplicação para este sábado
+## Aplicação para este sábado
 Como tornar estas horas mais leves, fraternas e centradas em Deus?
 
-Oração de recepção do sábado
+## Oração de recepção do sábado
 Agradecer pela semana que termina e consagrar o sábado ao Senhor.`,
   },
   {
@@ -266,21 +267,21 @@ Agradecer pela semana que termina e consagrar o sábado ao Senhor.`,
       "Roteiro participativo com quebra-gelo, leitura em conjunto, perguntas de diálogo e oração.",
     suggestedDurationMinutes: 25,
     suggestedReference: "João 15:1–8",
-    content: `Quebra-gelo acolhedor
+    content: `## Quebra-gelo acolhedor
 Uma pergunta leve para todos se sentirem à vontade e participarem.
 
-Leitura bíblica em conjunto
+## Leitura bíblica em conjunto
+Leia a passagem com o grupo.
 
-
-Perguntas para conversa
+## Perguntas para conversa
 1. O que mais chamou sua atenção neste texto?
 2. O que esta passagem nos ensina sobre o caráter de Deus?
 3. Como podemos praticar isso na nossa casa, trabalho ou igreja nesta semana?
 
-Aplicação prática do grupo
+## Aplicação prática do grupo
 Um gesto concreto de cuidado ou missão para fazermos juntos.
 
-Pedidos e oração em grupo
+## Pedidos e oração em grupo
 Registrar os pedidos dos presentes e orar uns pelos outros.`,
   },
   {
@@ -292,19 +293,19 @@ Registrar os pedidos dos presentes e orar uns pelos outros.`,
       "Roteiro reverente para conduzir a Cerimônia da Humildade (Lava-pés) e a comunhão do pão e do cálice.",
     suggestedDurationMinutes: 20,
     suggestedReference: "1 Coríntios 11:23–26; João 13:1–17",
-    content: `Introdução — O convite à mesa do Senhor
+    content: `## Introdução — O convite à mesa do Senhor
 Lembrar que a Santa Ceia é um memorial de graça, perdão e renovação.
 
-1. A Cerimônia da Humildade (Lava-pés)
+## 1. A Cerimônia da Humildade (Lava-pés)
 Servir uns aos outros com humildade e reconciliação (João 13:12–17).
 
-2. O Pão — O corpo entregue por nós
+## 2. O Pão — O corpo entregue por nós
 Reflexão breve antes da oração e distribuição do pão sem fermento.
 
-3. O Cálice — A nova aliança e a esperança do reencontro
+## 3. O Cálice — A nova aliança e a esperança do reencontro
 Reflexão breve antes da oração e distribuição do suco de uva.
 
-Oração de consagração e hino final
+## Oração de consagração e hino final
 Sair em gratidão e paz (Mateus 26:30).`,
   },
   {
@@ -315,17 +316,17 @@ Sair em gratidão e paz (Mateus 26:30).`,
     description: "Roteiro simples e contemplativo para o seu momento devocional diário na Palavra.",
     suggestedDurationMinutes: 10,
     suggestedReference: "Salmos 46:10",
-    content: `Contexto do texto
+    content: `## Contexto do texto
+Escreva o que chama sua atenção na passagem.
 
+## Reflexão pessoal
+O que Deus está falando ao seu coração hoje?
 
-Reflexão pessoal
+## Aplicação para hoje
+Um passo prático para viver esta mensagem.
 
-
-Aplicação para hoje
-
-
-Oração
-`,
+## Oração
+Escreva sua oração pessoal.`,
   },
 ];
 

@@ -20,6 +20,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { AiAssistantPanel } from "@/components/ai-assistant-panel";
 import { PulpitMode } from "@/components/pulpit-mode";
+import { RichDocumentEditor } from "@/components/rich-document-editor";
+import { RichTextView } from "@/components/rich-text-view";
 import { TemplatePickerDialog } from "@/components/template-picker-dialog";
 import {
   AlertDialog,
@@ -35,7 +37,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
 import {
@@ -325,9 +326,11 @@ function EditorPage() {
             {exampleDoc.title}
           </h1>
 
-          <div className="pulpit-print-body mt-7 whitespace-pre-wrap font-serif text-base leading-8 text-foreground/90">
-            {exampleDoc.content}
-          </div>
+          <RichTextView
+            content={exampleDoc.content}
+            inferPlainHeadings
+            className="pulpit-print-body mt-7 text-base leading-8 text-foreground/90"
+          />
         </article>
 
         <PulpitMode
@@ -666,33 +669,28 @@ function EditorPage() {
             </div>
           )}
 
-          {/* Body Content (screen textarea) */}
+          {/* Rich Visual Editor (screen) */}
           <div className="no-print mt-5">
-            <label htmlFor="doc-content" className="sr-only">
-              Conteúdo do texto
-            </label>
-            <Textarea
-              id="doc-content"
+            <RichDocumentEditor
               value={content}
-              onChange={(event) => {
-                setContent(event.target.value);
+              onChange={(next) => {
+                setContent(next);
                 setHasUnsavedChanges(true);
               }}
               placeholder={
                 kind === "sermon"
-                  ? "Escreva aqui a introdução, os pontos principais, aplicações e conclusão do seu sermão..."
+                  ? "Escreva aqui a introdução, subtítulos, pontos principais, versículos e conclusão do seu sermão..."
                   : "Escreva livremente o que a Palavra falou ao seu coração hoje, suas reflexões e sua oração..."
               }
-              maxLength={60000}
-              rows={18}
-              className="min-h-[400px] resize-y border-0 bg-transparent p-0 font-serif text-base leading-8 text-foreground shadow-none placeholder:text-muted-foreground/55 focus-visible:ring-0"
             />
           </div>
 
-          {/* Print-only body (cleanly formatted without textarea clipping) */}
-          <div className="pulpit-print-body hidden whitespace-pre-wrap font-serif print:block">
-            {content}
-          </div>
+          {/* Print-only body (cleanly formatted rich headings, bold, quotes, lists) */}
+          <RichTextView
+            content={content}
+            inferPlainHeadings
+            className="pulpit-print-body hidden print:block"
+          />
 
           {/* Footer Status */}
           <div className="no-print mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4 text-xs text-muted-foreground">

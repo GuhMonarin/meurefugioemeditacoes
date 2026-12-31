@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { RichTextView } from "@/components/rich-text-view";
 import { Button } from "@/components/ui/button";
 import {
   countWords,
@@ -20,7 +21,6 @@ import {
   estimateReadingMinutes,
   formatDurationSeconds,
   kindLabel,
-  parsePulpitBlocks,
   type DocumentKind,
 } from "@/lib/documents";
 import { cn } from "@/lib/utils";
@@ -185,7 +185,6 @@ export function PulpitMode({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  const blocks = useMemo(() => parsePulpitBlocks(content), [content]);
   const words = useMemo(() => countWords(content), [content]);
   const estMinutes = useMemo(() => estimateReadingMinutes(content), [content]);
 
@@ -213,9 +212,21 @@ export function PulpitMode({
   };
 
   const headingClasses: Record<PulpitSurface, string> = {
-    paper: "text-[#355434] border-[#355434]/30",
-    sepia: "text-[#6c471b] border-[#6c471b]/30",
-    night: "text-[#9fd09a] border-[#9fd09a]/30",
+    paper: "text-[#355434] border-[#355434]/35",
+    sepia: "text-[#6c471b] border-[#6c471b]/35",
+    night: "text-[#9fd09a] border-[#9fd09a]/35",
+  };
+
+  const quoteClasses: Record<PulpitSurface, string> = {
+    paper: "border-[#b28a49] bg-[#f4efe4] text-[#283128]",
+    sepia: "border-[#8d6127] bg-[#ecddc2] text-[#3a2d1e]",
+    night: "border-[#c7a76c] bg-[#1b241d] text-[#e5e8df]",
+  };
+
+  const markClasses: Record<PulpitSurface, string> = {
+    paper: "rounded px-1 py-0.5 bg-[#f7e28b]/85 text-[#1f261f]",
+    sepia: "rounded px-1 py-0.5 bg-[#ebc96d]/75 text-[#2e2418]",
+    night: "rounded px-1 py-0.5 bg-[#6a5a24]/70 text-[#fff8dc]",
   };
 
   const mutedTextClass: Record<PulpitSurface, string> = {
@@ -473,31 +484,23 @@ export function PulpitMode({
             </h1>
           </header>
 
-          <div
-            className="pulpit-print-body mt-8 space-y-5 font-serif"
-            style={{ fontSize: `${fontSize}px`, lineHeight: 1.7 }}
-          >
-            {blocks.length === 0 ? (
-              <p className={cn("italic", mutedTextClass[surface])}>
+          <div className="pulpit-print-body mt-8">
+            {!content.trim() ? (
+              <p
+                className={cn("font-serif italic", mutedTextClass[surface])}
+                style={{ fontSize: `${fontSize}px`, lineHeight: 1.7 }}
+              >
                 Escreva seu esboço ou meditação no editor para visualizar aqui no Modo Púlpito.
               </p>
             ) : (
-              blocks.map((block, index) =>
-                block.type === "heading" ? (
-                  <h2
-                    key={`${index}-${block.text.slice(0, 16)}`}
-                    className={cn(
-                      "pulpit-print-heading mt-8 border-l-4 pl-4 font-sans font-semibold tracking-tight first:mt-0",
-                      headingClasses[surface],
-                    )}
-                    style={{ fontSize: `${Math.round(fontSize * 0.96)}px` }}
-                  >
-                    {block.text}
-                  </h2>
-                ) : (
-                  <p key={`${index}-${block.text.slice(0, 16)}`}>{block.text}</p>
-                ),
-              )
+              <RichTextView
+                content={content}
+                inferPlainHeadings
+                baseFontSize={fontSize}
+                headingClassName={headingClasses[surface]}
+                quoteClassName={quoteClasses[surface]}
+                markClassName={markClasses[surface]}
+              />
             )}
           </div>
         </article>
