@@ -72,6 +72,7 @@ export function PdfAgendaImportDialog({
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["church-events"] });
       queryClient.invalidateQueries({ queryKey: ["upcoming-events-count"] });
+      queryClient.invalidateQueries({ queryKey: ["weekly-overview"] });
       toast.success(
         `${result.importedCount} ${result.importedCount === 1 ? "compromisso importado" : "compromissos importados"} para a sua agenda.`,
       );

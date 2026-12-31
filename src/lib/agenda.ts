@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
-import { formatDateBr, sanitizePostgrestQuery } from "./ministry";
+import { formatDateBr, sanitizePostgrestQuery, type ServiceType } from "./ministry";
 
 export type ChurchEvent = Database["public"]["Tables"]["church_events"]["Row"];
 
@@ -465,6 +465,26 @@ export function downloadAgendaIcs(
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+export function inferServiceTypeFromEvent(eventDate: string, eventType: string): ServiceType {
+  if (eventType === "santa_ceia" || eventType === "sabado_especial") return "sabado";
+  if (eventType === "semana_oracao" || eventType === "evento") return "especial";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(eventDate);
+  if (match) {
+    const dayOfWeek = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).getDay();
+    if (dayOfWeek === 6) return "sabado";
+    if (dayOfWeek === 3) return "quarta";
+    if (dayOfWeek === 0) return "domingo";
+  }
+  return "sabado";
+}
+
+export function addDaysIso(isoDate: string, days: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) return isoDate;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 export { sanitizePostgrestQuery };

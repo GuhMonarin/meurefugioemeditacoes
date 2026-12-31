@@ -111,6 +111,7 @@ function PastoralVisitsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pastoral-visits"] });
       queryClient.invalidateQueries({ queryKey: ["ministry-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["weekly-overview"] });
       toast.success(editing ? "Visita atualizada." : "Visita registrada na sua agenda.");
       setDialogOpen(false);
       setEditing(null);
@@ -128,6 +129,7 @@ function PastoralVisitsPage() {
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ["pastoral-visits"] });
       queryClient.invalidateQueries({ queryKey: ["ministry-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["weekly-overview"] });
       toast.success(
         updated.status === "completed"
           ? "Visita marcada como realizada."
@@ -144,6 +146,7 @@ function PastoralVisitsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pastoral-visits"] });
       queryClient.invalidateQueries({ queryKey: ["ministry-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["weekly-overview"] });
       toast.success("Visita excluída.");
       setPendingDelete(null);
     },

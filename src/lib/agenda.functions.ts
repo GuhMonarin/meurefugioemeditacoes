@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
+  addDaysIso,
   agendaAiParseInput,
   agendaImageAiParseInput,
   batchImportEventsInput,
@@ -80,6 +81,58 @@ export const getUpcomingEventsCount = createServerFn({ method: "GET" })
       throw new Error("Não foi possível carregar a contagem da agenda.");
     }
     return count ?? 0;
+  });
+
+export const getWeeklyOverview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const today = todayIsoDate();
+    const nextWeek = addDaysIso(today, 7);
+
+    const [eventsRes, followUpsRes, plannedRes] = await Promise.all([
+      context.supabase
+        .from("church_events")
+        .select("*")
+        .eq("user_id", context.userId)
+        .gte("event_date", today)
+        .order("event_date", { ascending: true })
+        .order("event_time", { ascending: true })
+        .limit(3),
+      context.supabase
+        .from("pastoral_visits")
+        .select("*")
+        .eq("user_id", context.userId)
+        .not("follow_up_date", "is", null)
+        .lte("follow_up_date", nextWeek)
+        .order("follow_up_date", { ascending: true })
+        .limit(4),
+      context.supabase
+        .from("pastoral_visits")
+        .select("*")
+        .eq("user_id", context.userId)
+        .eq("status", "planned")
+        .order("visit_date", { ascending: true })
+        .limit(4),
+    ]);
+
+    if (eventsRes.error || followUpsRes.error || plannedRes.error) {
+      throw new Error("Não foi possível carregar o resumo da semana.");
+    }
+
+    // Merge visits needing follow-up first, then upcoming planned visits (deduplicated, up to 4)
+    const seen = new Set<string>();
+    const attentionVisits = [];
+    for (const visit of [...(followUpsRes.data ?? []), ...(plannedRes.data ?? [])]) {
+      if (seen.has(visit.id)) continue;
+      seen.add(visit.id);
+      attentionVisits.push(visit);
+      if (attentionVisits.length >= 4) break;
+    }
+
+    return {
+      upcomingEvents: eventsRes.data ?? [],
+      attentionVisits,
+    };
   });
 
 export const saveChurchEvent = createServerFn({ method: "POST" })

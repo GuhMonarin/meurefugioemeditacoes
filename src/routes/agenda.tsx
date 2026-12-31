@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   CalendarDays,
+  CalendarRange,
   Clock,
   Download,
   Edit3,
@@ -52,6 +53,7 @@ import {
   EVENT_TYPE_VALUES,
   formatEventDateRange,
   groupEventsByMonth,
+  inferServiceTypeFromEvent,
   MONTH_NAMES_PT,
   type ChurchEvent,
   type ChurchEventType,
@@ -144,6 +146,7 @@ function AgendaPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["church-events"] });
       queryClient.invalidateQueries({ queryKey: ["upcoming-events-count"] });
+      queryClient.invalidateQueries({ queryKey: ["weekly-overview"] });
       toast.success(editing ? "Compromisso atualizado." : "Compromisso adicionado à agenda.");
       setDialogOpen(false);
       setEditing(null);
@@ -158,6 +161,7 @@ function AgendaPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["church-events"] });
       queryClient.invalidateQueries({ queryKey: ["upcoming-events-count"] });
+      queryClient.invalidateQueries({ queryKey: ["weekly-overview"] });
       toast.success("Compromisso excluído da agenda.");
       setPendingDelete(null);
     },
@@ -518,11 +522,35 @@ function AgendaPage() {
                                   variant="ghost"
                                   size="sm"
                                   className="h-8 gap-1 rounded-lg px-2 text-xs text-primary hover:bg-secondary"
-                                  title="Abrir editor para preparar um sermão"
+                                  title="Abrir editor de sermão já com este título"
                                 >
-                                  <Link to="/escrever" search={{ kind: "sermon" }}>
+                                  <Link to="/escrever" search={{ kind: "sermon", title: ev.title }}>
                                     <Feather className="h-3.5 w-3.5" />
                                     <span className="hidden md:inline">Preparar sermão</span>
+                                  </Link>
+                                </Button>
+                                <Button
+                                  asChild
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 gap-1 rounded-lg px-2 text-xs text-foreground hover:bg-muted"
+                                  title="Planejar ordem do culto e escala com os dados deste evento"
+                                >
+                                  <Link
+                                    to="/cultos"
+                                    search={{
+                                      planTitle: ev.title,
+                                      planDate: ev.event_date,
+                                      planType: inferServiceTypeFromEvent(
+                                        ev.event_date,
+                                        ev.event_type,
+                                      ),
+                                      ...(ev.preacher ? { planPreacher: ev.preacher } : {}),
+                                      ...(ev.elder_on_duty ? { planElder: ev.elder_on_duty } : {}),
+                                    }}
+                                  >
+                                    <CalendarRange className="h-3.5 w-3.5 text-primary" />
+                                    <span className="hidden xl:inline">Planejar culto</span>
                                   </Link>
                                 </Button>
                                 <button

@@ -59,6 +59,7 @@ const editorSearchSchema = z.object({
   id: z.string().uuid().optional(),
   example: z.string().optional(),
   template: z.string().optional(),
+  title: z.string().max(200).optional(),
 });
 
 export const Route = createFileRoute("/escrever")({
@@ -113,7 +114,7 @@ function EditorPage() {
       setDocId(undefined);
       if (presetTemplate) {
         setKind(presetTemplate.kind);
-        setTitle("");
+        setTitle(search.title ?? "");
         setReference("");
         setContent(presetTemplate.content);
         setFavorite(false);
@@ -121,7 +122,7 @@ function EditorPage() {
         setValidationError("");
       } else {
         setKind(search.kind ?? "meditation");
-        setTitle("");
+        setTitle(search.title ?? "");
         setReference("");
         setContent("");
         setFavorite(false);
@@ -129,7 +130,7 @@ function EditorPage() {
         setValidationError("");
       }
     }
-  }, [search.id, search.kind, search.template, isExampleView]);
+  }, [search.id, search.kind, search.template, search.title, isExampleView]);
 
   // Populate editor when existing document finishes loading
   useEffect(() => {

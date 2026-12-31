@@ -5,9 +5,11 @@ import {
   ArrowRight,
   BookMarked,
   BookOpen,
+  CalendarClock,
   CalendarDays,
   CalendarRange,
   ClipboardCheck,
+  Clock,
   Feather,
   FileText,
   HeartHandshake,
@@ -32,9 +34,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getUserDisplayName, useAuth } from "@/hooks/use-auth";
+import {
+  EVENT_TYPE_LABELS,
+  formatEventDateRange,
+  inferServiceTypeFromEvent,
+  type ChurchEventType,
+} from "@/lib/agenda";
+import { getUpcomingEventsCount, getWeeklyOverview } from "@/lib/agenda.functions";
 import { examples, MINISTRY_TEMPLATES, type Document } from "@/lib/documents";
 import {
   deleteDocument,
@@ -42,7 +52,7 @@ import {
   listDocuments,
   toggleFavoriteDocument,
 } from "@/lib/documents.functions";
-import { getUpcomingEventsCount } from "@/lib/agenda.functions";
+import { formatDateBr, isFollowUpDue, VISIT_TYPE_LABELS, type VisitType } from "@/lib/ministry";
 import { getMinistrySummary } from "@/lib/ministry.functions";
 
 export const Route = createFileRoute("/")({
@@ -81,6 +91,12 @@ function HomePage() {
     queryKey: ["upcoming-events-count"],
     enabled: Boolean(user),
     queryFn: () => getUpcomingEventsCount(),
+  });
+
+  const weeklyQuery = useQuery({
+    queryKey: ["weekly-overview"],
+    enabled: Boolean(user),
+    queryFn: () => getWeeklyOverview(),
   });
 
   const recentQuery = useQuery({
@@ -347,6 +363,213 @@ function HomePage() {
                 </div>
               </Link>
             </div>
+          </section>
+
+          {/* Weekly Overview ("Esta Semana") */}
+          <section aria-labelledby="this-week-heading" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2
+                  id="this-week-heading"
+                  className="font-serif text-2xl font-semibold text-foreground"
+                >
+                  Esta Semana
+                </h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  Próximos compromissos da Agenda e visitas com retorno para acompanhar.
+                </p>
+              </div>
+              <Link
+                to="/agenda"
+                className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+              >
+                Ver agenda completa
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            {weeklyQuery.isLoading ? (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <Skeleton className="h-52 rounded-2xl" />
+                <Skeleton className="h-52 rounded-2xl" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {/* Upcoming 3 Agenda Events */}
+                <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5">
+                  <div>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                        <CalendarDays className="h-4 w-4 text-primary" />
+                        Próximos na Agenda
+                      </h3>
+                      <Link
+                        to="/agenda"
+                        className="text-xs font-medium text-primary hover:underline"
+                      >
+                        Abrir Agenda
+                      </Link>
+                    </div>
+
+                    {(weeklyQuery.data?.upcomingEvents.length ?? 0) === 0 ? (
+                      <div className="rounded-xl border border-dashed border-border/80 bg-muted/30 px-4 py-6 text-center">
+                        <p className="text-xs text-muted-foreground">
+                          Nenhum compromisso futuro cadastrado na Agenda ainda.
+                        </p>
+                        <Button asChild size="sm" variant="outline" className="mt-3 rounded-xl">
+                          <Link to="/agenda">Adicionar ou importar PDF/Imagem</Link>
+                        </Button>
+                      </div>
+                    ) : (
+                      <ul className="space-y-2.5">
+                        {weeklyQuery.data?.upcomingEvents.map((ev) => (
+                          <li
+                            key={ev.id}
+                            className="rounded-xl border border-border/70 bg-background/60 p-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Badge variant="secondary" className="rounded-full text-[10px]">
+                                  {EVENT_TYPE_LABELS[ev.event_type as ChurchEventType] ??
+                                    ev.event_type}
+                                </Badge>
+                                <span className="text-xs font-medium text-gold">
+                                  {formatEventDateRange(ev.event_date, ev.end_date)}
+                                </span>
+                                {ev.event_time && (
+                                  <span className="inline-flex items-center gap-0.5 text-[11px] text-muted-foreground">
+                                    <Clock className="h-3 w-3" />
+                                    {ev.event_time}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-1">
+                                <Link
+                                  to="/escrever"
+                                  search={{ kind: "sermon", title: ev.title }}
+                                  className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-primary hover:bg-secondary"
+                                >
+                                  Sermão
+                                </Link>
+                                <Link
+                                  to="/cultos"
+                                  search={{
+                                    planTitle: ev.title,
+                                    planDate: ev.event_date,
+                                    planType: inferServiceTypeFromEvent(
+                                      ev.event_date,
+                                      ev.event_type,
+                                    ),
+                                    ...(ev.preacher ? { planPreacher: ev.preacher } : {}),
+                                    ...(ev.elder_on_duty ? { planElder: ev.elder_on_duty } : {}),
+                                  }}
+                                  className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                                >
+                                  Culto
+                                </Link>
+                              </div>
+                            </div>
+
+                            <p className="mt-1 font-serif text-base font-semibold text-foreground">
+                              {ev.title}
+                            </p>
+                            {ev.preacher && (
+                              <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <Mic2 className="h-3.5 w-3.5 text-primary" />
+                                <span>Pregador:</span>
+                                <strong className="text-sm font-bold text-foreground">
+                                  {ev.preacher}
+                                </strong>
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+
+                {/* Pastoral Visits with Follow-ups / Planned */}
+                <div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-5">
+                  <div>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <h3 className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                        <Users className="h-4 w-4 text-primary" />
+                        Visitas e Retornos
+                      </h3>
+                      <Link
+                        to="/visitas"
+                        className="text-xs font-medium text-primary hover:underline"
+                      >
+                        Abrir Visitação
+                      </Link>
+                    </div>
+
+                    {(weeklyQuery.data?.attentionVisits.length ?? 0) === 0 ? (
+                      <div className="rounded-xl border border-dashed border-border/80 bg-muted/30 px-4 py-6 text-center">
+                        <p className="text-xs text-muted-foreground">
+                          Nenhuma visita planejada ou retorno pendente para os próximos dias.
+                        </p>
+                        <Button asChild size="sm" variant="outline" className="mt-3 rounded-xl">
+                          <Link to="/visitas">Agendar visita pastoral</Link>
+                        </Button>
+                      </div>
+                    ) : (
+                      <ul className="space-y-2.5">
+                        {weeklyQuery.data?.attentionVisits.map((visit) => {
+                          const due = isFollowUpDue(visit.follow_up_date);
+                          const typeLabel =
+                            VISIT_TYPE_LABELS[visit.visit_type as VisitType] ?? visit.visit_type;
+                          return (
+                            <li
+                              key={visit.id}
+                              className="flex items-start justify-between gap-3 rounded-xl border border-border/70 bg-background/60 p-3"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <Badge variant="secondary" className="rounded-full text-[10px]">
+                                    {typeLabel}
+                                  </Badge>
+                                  {visit.follow_up_date && due ? (
+                                    <Badge className="gap-1 rounded-full bg-amber-500/15 text-[10px] text-amber-800 hover:bg-amber-500/20 dark:text-amber-300">
+                                      <CalendarClock className="h-3 w-3" />
+                                      Retorno pendente
+                                    </Badge>
+                                  ) : visit.follow_up_date ? (
+                                    <span className="text-[11px] font-medium text-gold">
+                                      Retorno: {formatDateBr(visit.follow_up_date)}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[11px] text-muted-foreground">
+                                      Planejada: {formatDateBr(visit.visit_date)}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="mt-1 truncate font-serif text-base font-semibold text-foreground">
+                                  {visit.person_name}
+                                </p>
+                                {visit.notes && (
+                                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+                                    {visit.notes}
+                                  </p>
+                                )}
+                              </div>
+                              <Link
+                                to="/visitas"
+                                className="shrink-0 text-xs font-medium text-primary hover:underline"
+                              >
+                                Ver
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </section>
 
           <section aria-labelledby="recent-heading" className="space-y-5">

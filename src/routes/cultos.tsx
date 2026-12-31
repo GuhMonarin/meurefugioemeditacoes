@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { z } from "zod";
 import {
   Calendar,
   CalendarRange,
@@ -56,7 +57,16 @@ import {
 import { deleteServicePlan, listServicePlans, saveServicePlan } from "@/lib/ministry.functions";
 import { cn } from "@/lib/utils";
 
+const cultosSearchSchema = z.object({
+  planTitle: z.string().max(200).optional(),
+  planDate: z.string().max(20).optional(),
+  planType: z.enum(SERVICE_TYPE_VALUES).optional(),
+  planPreacher: z.string().max(150).optional(),
+  planElder: z.string().max(150).optional(),
+});
+
 export const Route = createFileRoute("/cultos")({
+  validateSearch: (search) => cultosSearchSchema.parse(search),
   head: () => ({
     meta: [
       { title: "Cultos e Escalas — Meu Refúgio" },
@@ -75,6 +85,8 @@ type FilterType = ServiceType | "all";
 function ServicePlansPage() {
   const { user, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
+  const search = Route.useSearch();
+  const navigate = useNavigate();
 
   const [typeFilter, setTypeFilter] = useState<FilterType>("all");
   const [searchText, setSearchText] = useState("");
@@ -92,6 +104,33 @@ function ServicePlansPage() {
   const [deacons, setDeacons] = useState("");
   const [orderItems, setOrderItems] = useState(DEFAULT_SERVICE_ORDERS.sabado);
   const [notes, setNotes] = useState("");
+
+  // Auto-open pre-filled dialog when arriving from Agenda ("Planejar este culto")
+  useEffect(() => {
+    if (!user) return;
+    if (!search.planTitle && !search.planDate) return;
+    const presetType: ServiceType = search.planType ?? "sabado";
+    setEditing(null);
+    setTitle(search.planTitle ?? SERVICE_TYPE_LABELS[presetType]);
+    setServiceType(presetType);
+    setServiceDate(search.planDate ?? todayIsoDate());
+    setPreacher(search.planPreacher ?? "");
+    setElderOnDuty(search.planElder ?? "");
+    setWorshipTeam("");
+    setDeacons("");
+    setOrderItems(DEFAULT_SERVICE_ORDERS[presetType]);
+    setNotes("");
+    setDialogOpen(true);
+    void navigate({ to: "/cultos", search: {}, replace: true });
+  }, [
+    navigate,
+    search.planDate,
+    search.planElder,
+    search.planPreacher,
+    search.planTitle,
+    search.planType,
+    user,
+  ]);
 
   const query = useQuery({
     queryKey: ["service-plans", { typeFilter, searchText }],

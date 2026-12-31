@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  addDaysIso,
   agendaImageAiParseInput,
   buildAgendaIcs,
   churchEventInput,
   groupEventsByMonth,
   inferEventType,
+  inferServiceTypeFromEvent,
   parseScheduleTextToEvents,
   type ChurchEvent,
 } from "@/lib/agenda";
@@ -120,5 +122,15 @@ MAIO 2027
     expect(ics).toContain("SUMMARY:Santa Ceia");
     expect(ics).toContain("LOCATION:IASD Central");
     expect(ics).toContain("END:VCALENDAR");
+  });
+
+  it("infere o tipo de culto pela data/evento e calcula datas futuras corretamente", () => {
+    // 2027-03-06 is Saturday, 2027-03-03 is Wednesday, 2027-03-07 is Sunday
+    expect(inferServiceTypeFromEvent("2027-03-06", "escala")).toBe("sabado");
+    expect(inferServiceTypeFromEvent("2027-03-03", "escala")).toBe("quarta");
+    expect(inferServiceTypeFromEvent("2027-03-07", "escala")).toBe("domingo");
+    expect(inferServiceTypeFromEvent("2027-03-04", "santa_ceia")).toBe("sabado");
+    expect(inferServiceTypeFromEvent("2027-03-04", "semana_oracao")).toBe("especial");
+    expect(addDaysIso("2026-12-31", 7)).toBe("2027-01-07");
   });
 });
