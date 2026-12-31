@@ -549,12 +549,16 @@ function AgendaPage() {
                             </h3>
 
                             {(ev.preacher || ev.elder_on_duty || ev.location) && (
-                              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
                                 {ev.preacher && (
-                                  <span className="inline-flex items-center gap-1">
-                                    <Mic2 className="h-3.5 w-3.5 text-primary" />
-                                    <strong className="text-foreground">Pregador:</strong>{" "}
-                                    {ev.preacher}
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <Mic2 className="h-4 w-4 text-primary" />
+                                    <span className="text-xs font-medium text-muted-foreground">
+                                      Pregador:
+                                    </span>
+                                    <strong className="text-[15px] font-bold text-foreground">
+                                      {ev.preacher}
+                                    </strong>
                                   </span>
                                 )}
                                 {ev.elder_on_duty && (
