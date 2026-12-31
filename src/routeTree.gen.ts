@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AgendaRouteImport } from './routes/agenda'
 import { Route as CerimoniasRouteImport } from './routes/cerimonias'
 import { Route as ComissaoRouteImport } from './routes/comissao'
 import { Route as CultosRouteImport } from './routes/cultos'
@@ -25,6 +26,11 @@ import { Route as VisitasRouteImport } from './routes/visitas'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgendaRoute = AgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CerimoniasRoute = CerimoniasRouteImport.update({
@@ -85,6 +91,7 @@ const VisitasRoute = VisitasRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/agenda': typeof AgendaRoute
   '/cerimonias': typeof CerimoniasRoute
   '/comissao': typeof ComissaoRoute
   '/cultos': typeof CultosRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/agenda': typeof AgendaRoute
   '/cerimonias': typeof CerimoniasRoute
   '/comissao': typeof ComissaoRoute
   '/cultos': typeof CultosRoute
@@ -114,6 +122,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/agenda': typeof AgendaRoute
   '/cerimonias': typeof CerimoniasRoute
   '/comissao': typeof ComissaoRoute
   '/cultos': typeof CultosRoute
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/agenda'
     | '/cerimonias'
     | '/comissao'
     | '/cultos'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/agenda'
     | '/cerimonias'
     | '/comissao'
     | '/cultos'
@@ -158,6 +169,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/agenda'
     | '/cerimonias'
     | '/comissao'
     | '/cultos'
@@ -173,6 +185,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AgendaRoute: typeof AgendaRoute
   CerimoniasRoute: typeof CerimoniasRoute
   ComissaoRoute: typeof ComissaoRoute
   CultosRoute: typeof CultosRoute
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agenda': {
+      id: '/agenda'
+      path: '/agenda'
+      fullPath: '/agenda'
+      preLoaderRoute: typeof AgendaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cerimonias': {
@@ -277,6 +297,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AgendaRoute: AgendaRoute,
   CerimoniasRoute: CerimoniasRoute,
   ComissaoRoute: ComissaoRoute,
   CultosRoute: CultosRoute,

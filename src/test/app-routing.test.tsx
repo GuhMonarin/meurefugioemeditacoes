@@ -12,6 +12,7 @@ describe("App routing", () => {
     "/meditacoes",
     "/sermoes",
     "/favoritos",
+    "/agenda",
     "/cerimonias",
     "/oracoes",
     "/visitas",

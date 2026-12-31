@@ -1,0 +1,169 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  agendaAiParseInput,
+  batchImportEventsInput,
+  churchEventInput,
+  EVENT_TYPE_VALUES,
+  sanitizePostgrestQuery,
+} from "./agenda";
+import { todayIsoDate } from "./ministry";
+
+export const listChurchEvents = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      year: z.number().int().min(2000).max(2100).optional(),
+      month: z.number().int().min(1).max(12).optional(),
+      event_type: z.enum(EVENT_TYPE_VALUES).optional(),
+      upcomingOnly: z.boolean().default(false),
+      q: z.string().max(200).default(""),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    let query = context.supabase.from("church_events").select("*").eq("user_id", context.userId);
+
+    if (data.year) {
+      if (data.month) {
+        const start = `${data.year}-${String(data.month).padStart(2, "0")}-01`;
+        const nextMonth = data.month === 12 ? 1 : data.month + 1;
+        const nextYear = data.month === 12 ? data.year + 1 : data.year;
+        const end = `${nextYear}-${String(nextMonth).padStart(2, "0")}-01`;
+        query = query.gte("event_date", start).lt("event_date", end);
+      } else {
+        query = query
+          .gte("event_date", `${data.year}-01-01`)
+          .lte("event_date", `${data.year}-12-31`);
+      }
+    }
+
+    if (data.upcomingOnly) {
+      query = query.gte("event_date", todayIsoDate());
+    }
+
+    if (data.event_type) {
+      query = query.eq("event_type", data.event_type);
+    }
+
+    const cleanQ = sanitizePostgrestQuery(data.q);
+    if (cleanQ) {
+      const pattern = `%${cleanQ}%`;
+      query = query.or(
+        `title.ilike.${pattern},preacher.ilike.${pattern},elder_on_duty.ilike.${pattern},location.ilike.${pattern},notes.ilike.${pattern}`,
+      );
+    }
+
+    const { data: rows, error } = await query
+      .order("event_date", { ascending: true })
+      .order("event_time", { ascending: true })
+      .order("id")
+      .limit(500);
+
+    if (error) {
+      throw new Error("Não foi possível carregar a agenda. Tente novamente.");
+    }
+    return rows ?? [];
+  });
+
+export const getUpcomingEventsCount = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { count, error } = await context.supabase
+      .from("church_events")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", context.userId)
+      .gte("event_date", todayIsoDate());
+
+    if (error) {
+      throw new Error("Não foi possível carregar a contagem da agenda.");
+    }
+    return count ?? 0;
+  });
+
+export const saveChurchEvent = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(churchEventInput)
+  .handler(async ({ data, context }) => {
+    const values = {
+      title: data.title,
+      event_type: data.event_type,
+      event_date: data.event_date,
+      end_date: data.end_date,
+      event_time: data.event_time,
+      preacher: data.preacher,
+      elder_on_duty: data.elder_on_duty,
+      location: data.location,
+      notes: data.notes,
+      updated_at: new Date().toISOString(),
+    };
+
+    const query = data.id
+      ? context.supabase
+          .from("church_events")
+          .update(values)
+          .eq("id", data.id)
+          .eq("user_id", context.userId)
+      : context.supabase.from("church_events").insert({ ...values, user_id: context.userId });
+
+    const { data: row, error } = await query.select().single();
+    if (error) {
+      throw new Error("Não foi possível salvar este compromisso na agenda.");
+    }
+    return row;
+  });
+
+export const importChurchEvents = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(batchImportEventsInput)
+  .handler(async ({ data, context }) => {
+    const now = new Date().toISOString();
+    const rowsToInsert = data.events.map((ev) => ({
+      user_id: context.userId,
+      title: ev.title,
+      event_type: ev.event_type,
+      event_date: ev.event_date,
+      end_date: ev.end_date,
+      event_time: ev.event_time,
+      preacher: ev.preacher,
+      elder_on_duty: ev.elder_on_duty,
+      location: ev.location,
+      notes: ev.notes,
+      updated_at: now,
+    }));
+
+    const { data: inserted, error } = await context.supabase
+      .from("church_events")
+      .insert(rowsToInsert)
+      .select("id");
+
+    if (error) {
+      throw new Error("Não foi possível importar os eventos selecionados. Tente novamente.");
+    }
+    return { importedCount: inserted?.length ?? 0 };
+  });
+
+export const deleteChurchEvent = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ id: z.string().uuid() }))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("church_events")
+      .delete()
+      .eq("id", data.id)
+      .eq("user_id", context.userId)
+      .select("id");
+
+    if (error || !rows?.length) {
+      throw new Error("Não foi possível excluir este compromisso.");
+    }
+    return { success: true };
+  });
+
+export const organizeAgendaPdfWithAi = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(agendaAiParseInput)
+  .handler(async ({ data }) => {
+    const { parseAgendaTextWithAi } = await import("./agenda-ai.server");
+    return parseAgendaTextWithAi(data);
+  });

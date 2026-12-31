@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BookMarked,
   BookOpen,
+  CalendarDays,
   CalendarRange,
   ClipboardCheck,
   Feather,
@@ -41,6 +42,7 @@ import {
   listDocuments,
   toggleFavoriteDocument,
 } from "@/lib/documents.functions";
+import { getUpcomingEventsCount } from "@/lib/agenda.functions";
 import { getMinistrySummary } from "@/lib/ministry.functions";
 
 export const Route = createFileRoute("/")({
@@ -73,6 +75,12 @@ function HomePage() {
     queryKey: ["ministry-summary"],
     enabled: Boolean(user),
     queryFn: () => getMinistrySummary(),
+  });
+
+  const upcomingEventsQuery = useQuery({
+    queryKey: ["upcoming-events-count"],
+    enabled: Boolean(user),
+    queryFn: () => getUpcomingEventsCount(),
   });
 
   const recentQuery = useQuery({
@@ -248,7 +256,22 @@ function HomePage() {
             <h2 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               Painel do Ministério
             </h2>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+              <Link
+                to="/agenda"
+                className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/35"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <CalendarDays className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-serif text-lg font-semibold leading-none text-foreground">
+                    {upcomingEventsQuery.isLoading ? "…" : (upcomingEventsQuery.data ?? 0)}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">Na agenda</p>
+                </div>
+              </Link>
+
               <Link
                 to="/oracoes"
                 className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/35"
@@ -311,7 +334,7 @@ function HomePage() {
 
               <Link
                 to="/comissao"
-                className="col-span-2 flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/35 lg:col-span-1"
+                className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/35"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
                   <Landmark className="h-4 w-4" />

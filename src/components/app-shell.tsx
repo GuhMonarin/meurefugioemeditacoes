@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   BookMarked,
   BookOpen,
+  CalendarDays,
   CalendarRange,
   ClipboardCheck,
   Feather,
@@ -186,6 +187,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <p className="px-3 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
               Ministério de Ancião
             </p>
+            <Link to="/agenda" className="nav-link py-2.5!">
+              <CalendarDays className="h-[17px] w-[17px] shrink-0" />
+              <span>Agenda Anual</span>
+            </Link>
             <Link to="/oracoes" className="nav-link py-2.5!">
               <HeartHandshake className="h-[17px] w-[17px] shrink-0" />
               <span>Pedidos de Oração</span>
