@@ -1,10 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  BookMarked,
   BookOpen,
+  CalendarRange,
   ClipboardCheck,
   Feather,
+  HeartHandshake,
   Home,
+  Landmark,
   LogIn,
   LogOut,
   Menu,
@@ -14,6 +18,7 @@ import {
   Star,
   Sun,
   User as UserIcon,
+  Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -122,7 +127,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         data-open={mobileOpen ? "true" : "false"}
         aria-label="Navegação principal"
       >
-        <div className="flex items-center justify-between px-5 pt-6 pb-5">
+        <div className="flex items-center justify-between px-5 pt-5 pb-4">
           <Link to="/" className="flex items-center gap-3">
             <BrandMark />
             <div className="min-w-0">
@@ -130,7 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Meu Refúgio
               </p>
               <p className="text-[11px] tracking-wide text-muted-foreground">
-                Palavra &amp; Sermões
+                Palavra &amp; Ministério
               </p>
             </div>
           </Link>
@@ -145,7 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <div className="px-4 pb-4">
+        <div className="px-4 pb-3">
           <Button asChild className="w-full justify-center gap-2 rounded-xl shadow-xs">
             <Link to="/escrever">
               <Feather className="h-4 w-4" />
@@ -154,31 +159,62 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Button>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-2" aria-label="Seções">
-          <Link to="/" activeOptions={{ exact: true }} className="nav-link">
-            <Home className="h-[18px] w-[18px] shrink-0" />
-            <span>Início</span>
-          </Link>
-          <Link to="/meditacoes" className="nav-link">
-            <BookOpen className="h-[18px] w-[18px] shrink-0" />
-            <span>Meditações</span>
-          </Link>
-          <Link to="/sermoes" className="nav-link">
-            <Mic2 className="h-[18px] w-[18px] shrink-0" />
-            <span>Sermões</span>
-          </Link>
-          <Link to="/favoritos" className="nav-link">
-            <Star className="h-[18px] w-[18px] shrink-0" />
-            <span>Favoritos</span>
-          </Link>
-          <Link to="/cerimonias" className="nav-link">
-            <ClipboardCheck className="h-[18px] w-[18px] shrink-0" />
-            <span>Cerimônias</span>
-          </Link>
+        <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-2" aria-label="Seções">
+          <div className="space-y-0.5">
+            <p className="px-3 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
+              Palavra &amp; Sermões
+            </p>
+            <Link to="/" activeOptions={{ exact: true }} className="nav-link py-2.5!">
+              <Home className="h-[17px] w-[17px] shrink-0" />
+              <span>Início</span>
+            </Link>
+            <Link to="/meditacoes" className="nav-link py-2.5!">
+              <BookOpen className="h-[17px] w-[17px] shrink-0" />
+              <span>Meditações</span>
+            </Link>
+            <Link to="/sermoes" className="nav-link py-2.5!">
+              <Mic2 className="h-[17px] w-[17px] shrink-0" />
+              <span>Sermões</span>
+            </Link>
+            <Link to="/favoritos" className="nav-link py-2.5!">
+              <Star className="h-[17px] w-[17px] shrink-0" />
+              <span>Favoritos</span>
+            </Link>
+          </div>
+
+          <div className="space-y-0.5">
+            <p className="px-3 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
+              Ministério de Ancião
+            </p>
+            <Link to="/oracoes" className="nav-link py-2.5!">
+              <HeartHandshake className="h-[17px] w-[17px] shrink-0" />
+              <span>Pedidos de Oração</span>
+            </Link>
+            <Link to="/visitas" className="nav-link py-2.5!">
+              <Users className="h-[17px] w-[17px] shrink-0" />
+              <span>Visitação Pastoral</span>
+            </Link>
+            <Link to="/estudos" className="nav-link py-2.5!">
+              <BookMarked className="h-[17px] w-[17px] shrink-0" />
+              <span>Estudos Bíblicos</span>
+            </Link>
+            <Link to="/cultos" className="nav-link py-2.5!">
+              <CalendarRange className="h-[17px] w-[17px] shrink-0" />
+              <span>Cultos e Escalas</span>
+            </Link>
+            <Link to="/comissao" className="nav-link py-2.5!">
+              <Landmark className="h-[17px] w-[17px] shrink-0" />
+              <span>Comissão e Pautas</span>
+            </Link>
+            <Link to="/cerimonias" className="nav-link py-2.5!">
+              <ClipboardCheck className="h-[17px] w-[17px] shrink-0" />
+              <span>Cerimônias</span>
+            </Link>
+          </div>
         </nav>
 
         {/* Theme Switch */}
-        <div className="px-4 pb-3">
+        <div className="px-4 py-2.5">
           <button
             type="button"
             onClick={toggleTheme}
@@ -199,12 +235,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        <div className="border-t border-border p-4">
+        <div className="border-t border-border p-3.5">
           {loading ? (
             <div className="h-14 animate-pulse rounded-xl bg-muted" />
           ) : user ? (
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-2.5 rounded-xl bg-muted/60 px-3 py-2.5">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2.5 rounded-xl bg-muted/60 px-3 py-2">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
                   <UserIcon className="h-4 w-4" />
                 </span>
@@ -226,9 +262,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Button>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <p className="px-1 text-xs leading-relaxed text-muted-foreground">
-                Entre para guardar suas meditações e sermões em um espaço privado.
+                Entre para guardar seus textos e registros pastorais com privacidade.
               </p>
               <Button asChild variant="outline" size="sm" className="w-full justify-center gap-2">
                 <Link to="/entrar">

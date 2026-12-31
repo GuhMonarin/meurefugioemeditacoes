@@ -11,11 +11,16 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CerimoniasRouteImport } from './routes/cerimonias'
+import { Route as ComissaoRouteImport } from './routes/comissao'
+import { Route as CultosRouteImport } from './routes/cultos'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as EscreverRouteImport } from './routes/escrever'
+import { Route as EstudosRouteImport } from './routes/estudos'
 import { Route as FavoritosRouteImport } from './routes/favoritos'
 import { Route as MeditacoesRouteImport } from './routes/meditacoes'
+import { Route as OracoesRouteImport } from './routes/oracoes'
 import { Route as SermoesRouteImport } from './routes/sermoes'
+import { Route as VisitasRouteImport } from './routes/visitas'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -25,6 +30,16 @@ const IndexRoute = IndexRouteImport.update({
 const CerimoniasRoute = CerimoniasRouteImport.update({
   id: '/cerimonias',
   path: '/cerimonias',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComissaoRoute = ComissaoRouteImport.update({
+  id: '/comissao',
+  path: '/comissao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CultosRoute = CultosRouteImport.update({
+  id: '/cultos',
+  path: '/cultos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntrarRoute = EntrarRouteImport.update({
@@ -37,6 +52,11 @@ const EscreverRoute = EscreverRouteImport.update({
   path: '/escrever',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EstudosRoute = EstudosRouteImport.update({
+  id: '/estudos',
+  path: '/estudos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FavoritosRoute = FavoritosRouteImport.update({
   id: '/favoritos',
   path: '/favoritos',
@@ -47,78 +67,123 @@ const MeditacoesRoute = MeditacoesRouteImport.update({
   path: '/meditacoes',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OracoesRoute = OracoesRouteImport.update({
+  id: '/oracoes',
+  path: '/oracoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SermoesRoute = SermoesRouteImport.update({
   id: '/sermoes',
   path: '/sermoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VisitasRoute = VisitasRouteImport.update({
+  id: '/visitas',
+  path: '/visitas',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cerimonias': typeof CerimoniasRoute
+  '/comissao': typeof ComissaoRoute
+  '/cultos': typeof CultosRoute
   '/entrar': typeof EntrarRoute
   '/escrever': typeof EscreverRoute
+  '/estudos': typeof EstudosRoute
   '/favoritos': typeof FavoritosRoute
   '/meditacoes': typeof MeditacoesRoute
+  '/oracoes': typeof OracoesRoute
   '/sermoes': typeof SermoesRoute
+  '/visitas': typeof VisitasRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cerimonias': typeof CerimoniasRoute
+  '/comissao': typeof ComissaoRoute
+  '/cultos': typeof CultosRoute
   '/entrar': typeof EntrarRoute
   '/escrever': typeof EscreverRoute
+  '/estudos': typeof EstudosRoute
   '/favoritos': typeof FavoritosRoute
   '/meditacoes': typeof MeditacoesRoute
+  '/oracoes': typeof OracoesRoute
   '/sermoes': typeof SermoesRoute
+  '/visitas': typeof VisitasRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/cerimonias': typeof CerimoniasRoute
+  '/comissao': typeof ComissaoRoute
+  '/cultos': typeof CultosRoute
   '/entrar': typeof EntrarRoute
   '/escrever': typeof EscreverRoute
+  '/estudos': typeof EstudosRoute
   '/favoritos': typeof FavoritosRoute
   '/meditacoes': typeof MeditacoesRoute
+  '/oracoes': typeof OracoesRoute
   '/sermoes': typeof SermoesRoute
+  '/visitas': typeof VisitasRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/cerimonias'
+    | '/comissao'
+    | '/cultos'
     | '/entrar'
     | '/escrever'
+    | '/estudos'
     | '/favoritos'
     | '/meditacoes'
+    | '/oracoes'
     | '/sermoes'
+    | '/visitas'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/cerimonias'
+    | '/comissao'
+    | '/cultos'
     | '/entrar'
     | '/escrever'
+    | '/estudos'
     | '/favoritos'
     | '/meditacoes'
+    | '/oracoes'
     | '/sermoes'
+    | '/visitas'
   id:
     | '__root__'
     | '/'
     | '/cerimonias'
+    | '/comissao'
+    | '/cultos'
     | '/entrar'
     | '/escrever'
+    | '/estudos'
     | '/favoritos'
     | '/meditacoes'
+    | '/oracoes'
     | '/sermoes'
+    | '/visitas'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CerimoniasRoute: typeof CerimoniasRoute
+  ComissaoRoute: typeof ComissaoRoute
+  CultosRoute: typeof CultosRoute
   EntrarRoute: typeof EntrarRoute
   EscreverRoute: typeof EscreverRoute
+  EstudosRoute: typeof EstudosRoute
   FavoritosRoute: typeof FavoritosRoute
   MeditacoesRoute: typeof MeditacoesRoute
+  OracoesRoute: typeof OracoesRoute
   SermoesRoute: typeof SermoesRoute
+  VisitasRoute: typeof VisitasRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -137,6 +202,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CerimoniasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/comissao': {
+      id: '/comissao'
+      path: '/comissao'
+      fullPath: '/comissao'
+      preLoaderRoute: typeof ComissaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cultos': {
+      id: '/cultos'
+      path: '/cultos'
+      fullPath: '/cultos'
+      preLoaderRoute: typeof CultosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/entrar': {
       id: '/entrar'
       path: '/entrar'
@@ -149,6 +228,13 @@ declare module '@tanstack/react-router' {
       path: '/escrever'
       fullPath: '/escrever'
       preLoaderRoute: typeof EscreverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/estudos': {
+      id: '/estudos'
+      path: '/estudos'
+      fullPath: '/estudos'
+      preLoaderRoute: typeof EstudosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/favoritos': {
@@ -165,11 +251,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MeditacoesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oracoes': {
+      id: '/oracoes'
+      path: '/oracoes'
+      fullPath: '/oracoes'
+      preLoaderRoute: typeof OracoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sermoes': {
       id: '/sermoes'
       path: '/sermoes'
       fullPath: '/sermoes'
       preLoaderRoute: typeof SermoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/visitas': {
+      id: '/visitas'
+      path: '/visitas'
+      fullPath: '/visitas'
+      preLoaderRoute: typeof VisitasRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -178,11 +278,16 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CerimoniasRoute: CerimoniasRoute,
+  ComissaoRoute: ComissaoRoute,
+  CultosRoute: CultosRoute,
   EntrarRoute: EntrarRoute,
   EscreverRoute: EscreverRoute,
+  EstudosRoute: EstudosRoute,
   FavoritosRoute: FavoritosRoute,
   MeditacoesRoute: MeditacoesRoute,
+  OracoesRoute: OracoesRoute,
   SermoesRoute: SermoesRoute,
+  VisitasRoute: VisitasRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -3,15 +3,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  BookMarked,
   BookOpen,
+  CalendarRange,
   ClipboardCheck,
   Feather,
   FileText,
+  HeartHandshake,
+  Landmark,
   Lock,
   Mic2,
   ShieldCheck,
   Sparkles,
   Star,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import heroAsset from "@/assets/refugio-hills.asset.json";
@@ -36,6 +41,7 @@ import {
   listDocuments,
   toggleFavoriteDocument,
 } from "@/lib/documents.functions";
+import { getMinistrySummary } from "@/lib/ministry.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -61,6 +67,12 @@ function HomePage() {
     queryKey: ["document-counts"],
     enabled: Boolean(user),
     queryFn: () => getDocumentCounts(),
+  });
+
+  const ministryQuery = useQuery({
+    queryKey: ["ministry-summary"],
+    enabled: Boolean(user),
+    queryFn: () => getMinistrySummary(),
   });
 
   const recentQuery = useQuery({
@@ -230,6 +242,88 @@ function HomePage() {
                 <Star className="h-5 w-5" />
               </span>
             </Link>
+          </section>
+
+          <section aria-label="Resumo do ministério de ancião" className="space-y-3">
+            <h2 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              Painel do Ministério
+            </h2>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <Link
+                to="/oracoes"
+                className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/35"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <HeartHandshake className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-serif text-lg font-semibold leading-none text-foreground">
+                    {ministryQuery.isLoading ? "…" : (ministryQuery.data?.prayingCount ?? 0)}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">Em oração</p>
+                </div>
+              </Link>
+
+              <Link
+                to="/visitas"
+                className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/35"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <Users className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-serif text-lg font-semibold leading-none text-foreground">
+                    {ministryQuery.isLoading ? "…" : (ministryQuery.data?.plannedVisitsCount ?? 0)}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">Visitas</p>
+                </div>
+              </Link>
+
+              <Link
+                to="/estudos"
+                className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/35"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <BookMarked className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-serif text-lg font-semibold leading-none text-foreground">
+                    {ministryQuery.isLoading ? "…" : (ministryQuery.data?.activeStudiesCount ?? 0)}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">Estudos ativos</p>
+                </div>
+              </Link>
+
+              <Link
+                to="/cultos"
+                className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/35"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <CalendarRange className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-serif text-lg font-semibold leading-none text-foreground">
+                    {ministryQuery.isLoading ? "…" : (ministryQuery.data?.servicePlansCount ?? 0)}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">Cultos</p>
+                </div>
+              </Link>
+
+              <Link
+                to="/comissao"
+                className="col-span-2 flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/35 lg:col-span-1"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <Landmark className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-serif text-lg font-semibold leading-none text-foreground">
+                    {ministryQuery.isLoading ? "…" : (ministryQuery.data?.openBoardCount ?? 0)}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">Pautas abertas</p>
+                </div>
+              </Link>
+            </div>
           </section>
 
           <section aria-labelledby="recent-heading" className="space-y-5">
