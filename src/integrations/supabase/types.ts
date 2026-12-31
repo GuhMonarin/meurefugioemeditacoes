@@ -100,6 +100,55 @@ export type Database = {
         }
         Relationships: []
       }
+      church_events: {
+        Row: {
+          created_at: string
+          elder_on_duty: string
+          end_date: string | null
+          event_date: string
+          event_time: string
+          event_type: string
+          id: string
+          location: string
+          notes: string
+          preacher: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          elder_on_duty?: string
+          end_date?: string | null
+          event_date: string
+          event_time?: string
+          event_type?: string
+          id?: string
+          location?: string
+          notes?: string
+          preacher?: string
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          elder_on_duty?: string
+          end_date?: string | null
+          event_date?: string
+          event_time?: string
+          event_type?: string
+          id?: string
+          location?: string
+          notes?: string
+          preacher?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       documents: {
         Row: {
           content: string
